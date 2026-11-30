@@ -14,9 +14,6 @@ const calculateItemPrice = (item) => {
     return parseFloat(product.final_price ?? product.price ?? 0) * item.quantity;
 };
 
-// Same rule as the backend (PriceCalculator::DEFAULT_SHIPPING): 30 EGP when no product has its own shipping cost.
-const DEFAULT_SHIPPING = 30;
-
 // Items added while logged out get a "local-" id (see addToCart); account items have the server's numeric id.
 const isGuestItem = (item) => String(item.id).startsWith('local-');
 
@@ -229,11 +226,13 @@ export const useCartStore = create(
                 return cartItems.reduce((sum, item) => sum + calculateItemPrice(item), 0);
             },
 
+            // Same rule as the backend (PriceCalculator::shippingCost): the shipping cost the API sends with each
+            // product × quantity. Zero means free shipping.
             getShippingTotal: () => {
                 const { cartItems } = get();
                 if (!cartItems || cartItems.length === 0) return 0;
 
-                const shipping = cartItems.reduce((sum, item) => {
+                return cartItems.reduce((sum, item) => {
                     // Prioritize product-level shipping_cost as per user feedback
                     const pCost = item.product?.shipping_cost;
                     const iCost = item.shipping_cost;
@@ -243,8 +242,6 @@ export const useCartStore = create(
 
                     return sum + (shippingCost * (item.quantity || 1));
                 }, 0);
-
-                return shipping > 0 ? shipping : DEFAULT_SHIPPING;
             },
 
             getItemPrice: (item) => calculateItemPrice(item)

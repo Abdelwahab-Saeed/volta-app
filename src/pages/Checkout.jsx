@@ -256,7 +256,9 @@ export default function Checkout() {
                                 )}
                                 <div className="flex justify-between text-gray-600">
                                     <span className="text-start">{t('checkout.shipping_fee')}</span>
-                                    <span>{shippingFee.toFixed(2)} {t('common.currency')}</span>
+                                    {cartItems.length > 0 && shippingFee === 0
+                                        ? <span className="text-green-600">{t('checkout.free_shipping')}</span>
+                                        : <span>{shippingFee.toFixed(2)} {t('common.currency')}</span>}
                                 </div>
                                 <div className="flex justify-between text-lg font-bold text-gray-800 pt-3 border-t">
                                     <span className="text-start">{t('cart.total')}</span>

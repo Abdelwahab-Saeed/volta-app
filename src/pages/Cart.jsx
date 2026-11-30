@@ -187,7 +187,9 @@ export default function Cart() {
 
                         <div className="flex justify-between items-center mb-3">
                             <span className="text-lg text-gray-600 font-semibold">{t('checkout.shipping_fee')}</span>
-                            <span className="text-lg font-bold text-primary">{shippingTotal.toFixed(2)} {t('common.currency')}</span>
+                            {cartItems.length > 0 && shippingTotal === 0
+                                ? <span className="text-lg font-bold text-green-600">{t('checkout.free_shipping')}</span>
+                                : <span className="text-lg font-bold text-primary">{shippingTotal.toFixed(2)} {t('common.currency')}</span>}
                         </div>
 
                         <div className="flex justify-between items-center mb-6 pb-4 border-b border-gray-300 pt-2">

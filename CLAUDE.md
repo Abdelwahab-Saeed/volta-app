@@ -17,7 +17,7 @@ The API is the separate `volta-back` repo; its `docs/offers-and-money.md` explai
   cart. The selection lives in the URL so back/refresh keep it. The offer checkout sends `expected_total` (handle 409 by
   showing the new quote) and an `Idempotency-Key` kept in sessionStorage.
 - Cart prices use `product.final_price` (the API sends `discount_price: 0`, not null, when there is no discount).
-  Shipping mirrors the backend: product shipping × quantity, or 30 EGP when that is 0.
+  Shipping mirrors the backend: product shipping × quantity; 0 = free shipping (there is no fixed fee).
 - Guest cart items have `local-` ids; on login `fetchCart` merges them into the account cart (`POST /cart/merge`)
   instead of replacing them. Logout clears the cart (App.jsx auth subscription).
 - Meta Pixel (`src/lib/pixel.js`): each event is sent once from the browser; a Conversions API Gateway in Meta copies
