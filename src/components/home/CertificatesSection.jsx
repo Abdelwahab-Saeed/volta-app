@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Award, Maximize2, Shield, Star } from 'lucide-react';
 import SafeImage from '../common/SafeImage';
@@ -9,10 +9,17 @@ import usePrefersReducedMotion from '@/hooks/usePrefersReducedMotion';
 
 const CertificateDialog = lazy(() => import('./CertificateDialog'));
 
+// Card size in px; the marquee needs it to know whether a row is longer than the screen.
+const CARD_WIDTH = 220;
+const GAP = 16;
+const rowWidth = (count) => count * (CARD_WIDTH + GAP);
+// From this many certificates they are split over two rows sliding in opposite directions.
+const TWO_ROWS_FROM = 4;
+
 const imageSrc = (path) => `${import.meta.env.VITE_IMAGES_URL}/${path}`;
 
 /* ─── single card ──────────────────────────────────────────────── */
-function CertificateCard({ certificate, onOpen }) {
+function CertificateCard({ certificate, onOpen, hidden = false }) {
   const { t } = useTranslation();
   const tr = useLocalize();
   const title = tr(certificate, 'title');
@@ -23,8 +30,9 @@ function CertificateCard({ certificate, onOpen }) {
       type="button"
       onClick={onOpen}
       aria-label={t('home.certificates.open', { title })}
+      tabIndex={hidden ? -1 : undefined}
       className="cert-card group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-start cursor-pointer select-none shadow-sm"
-      style={{ width: 220, minWidth: 220, flexShrink: 0 }}
+      style={{ width: CARD_WIDTH, minWidth: CARD_WIDTH, flexShrink: 0 }}
     >
       {/* glow ring on hover */}
       <span className="cert-glow pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-500 group-hover:opacity-100" aria-hidden="true" />
@@ -62,42 +70,76 @@ function CertificateCard({ certificate, onOpen }) {
   );
 }
 
-/* ─── marquee row ──────────────────────────────────────────────── */
-function MarqueeRow({ items, onOpen, reverse = false, speed = 12 }) {
-  const [paused, setPaused] = useState(false);
-  const reducedMotion = usePrefersReducedMotion();
-
-  // translateX(-50%) moves exactly 2 sets, landing back at the identical view → seamless.
-  const repeated = [...items, ...items, ...items, ...items];
-
+/* ─── endless row ────────────────────────────────────────────── */
+// Uses the shared .marquee-* rules in index.css: the track holds the row twice and slides by half its width.
+// Only for rows longer than the screen (see CertificateRows), so a certificate and its copy are never both visible.
+function MarqueeRow({ items, onOpen, reverse = false, secondsPerCard }) {
   return (
     // Always LTR: the -50% loop assumes the track grows to the right, in Arabic it would slide into empty space.
-    <div
-      dir="ltr"
-      className="relative overflow-hidden"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
+    <div dir="ltr" className="marquee-mask overflow-hidden py-3">
       <div
-        className="flex gap-4"
-        style={{
-          animation: reducedMotion
-            ? 'none'
-            : `cert-scroll-${reverse ? 'reverse' : 'forward'} ${items.length * speed}s linear infinite`,
-          animationPlayState: paused ? 'paused' : 'running',
-          width: 'max-content',
-        }}
+        className={`marquee-track flex w-max ${reverse ? 'marquee-reverse' : ''}`}
+        style={{ animationDuration: `${items.length * secondsPerCard}s` }}
       >
-        {repeated.map((cert, i) => (
-          <CertificateCard
-            key={`${cert.id}-${i}`}
-            certificate={cert}
-            onOpen={() => onOpen(cert)}
-          />
+        {[0, 1].map((copy) => (
+          // The second half only exists for the loop; screen readers and Tab skip it.
+          <ul key={copy} className="flex shrink-0 gap-4 pe-4" aria-hidden={copy === 1 ? 'true' : undefined}>
+            {items.map((cert) => (
+              <li key={cert.id} className="flex">
+                <CertificateCard certificate={cert} onOpen={() => onOpen(cert)} hidden={copy === 1} />
+              </li>
+            ))}
+          </ul>
         ))}
       </div>
     </div>
   );
+}
+
+/* ─── rows: sliding when there are enough certificates, otherwise each one once ── */
+function CertificateRows({ items, onOpen }) {
+  const ref = useRef(null);
+  const [width, setWidth] = useState(Infinity);
+  const reducedMotion = usePrefersReducedMotion();
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // One card longer than the screen: the copy then enters only after the original has fully left.
+  const canSlide = (count) => !reducedMotion && rowWidth(count) >= width + CARD_WIDTH + GAP;
+
+  const even = items.filter((_, i) => i % 2 === 0);
+  const odd = items.filter((_, i) => i % 2 !== 0);
+
+  let content;
+  if (items.length >= TWO_ROWS_FROM && canSlide(odd.length)) {
+    content = (
+      <>
+        <MarqueeRow items={even} onOpen={onOpen} secondsPerCard={6} />
+        <MarqueeRow items={odd} onOpen={onOpen} secondsPerCard={7.5} reverse />
+      </>
+    );
+  } else if (canSlide(items.length)) {
+    content = <MarqueeRow items={items} onOpen={onOpen} secondsPerCard={6} />;
+  } else {
+    content = (
+      <ul className="flex flex-wrap justify-center gap-4 px-6">
+        {items.map((cert) => (
+          <li key={cert.id} className="flex">
+            <CertificateCard certificate={cert} onOpen={() => onOpen(cert)} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return <div ref={ref}>{content}</div>;
 }
 
 /* ─── section ──────────────────────────────────────────────────── */
@@ -111,22 +153,9 @@ export default function CertificatesSection() {
 
   const handleOpen = (cert) => { setSelected(cert); setIsOpen(true); };
 
-  // Split into two rows (alternating) when enough items, else one row
-  const row1 = items.length >= 4 ? items.filter((_, i) => i % 2 === 0) : items;
-  const row2 = items.length >= 4 ? items.filter((_, i) => i % 2 !== 0) : null;
-
   return (
     <>
-      {/* Keyframe styles injected once */}
       <style>{`
-        @keyframes cert-scroll-forward {
-          0%   { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        @keyframes cert-scroll-reverse {
-          0%   { transform: translateX(-50%); }
-          100% { transform: translateX(0); }
-        }
         .cert-card {
           transition: transform 0.35s cubic-bezier(.22,.68,0,1.2), box-shadow 0.35s ease, border-color 0.35s ease;
         }
@@ -170,17 +199,7 @@ export default function CertificatesSection() {
           </div>
         </div>
 
-        {/* Marquee tracks — full-bleed (no container padding) */}
-        <div className="flex flex-col gap-4">
-          <MarqueeRow items={row1} onOpen={handleOpen} reverse={false} speed={12} />
-          {row2 && row2.length > 0 && (
-            <MarqueeRow items={row2} onOpen={handleOpen} reverse={true} speed={15} />
-          )}
-        </div>
-
-        {/* Edge fade masks */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-0 w-24 md:w-40 z-10" style={{ background: 'linear-gradient(to right, #ffffff, transparent)' }} />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 end-0 w-24 md:w-40 z-10" style={{ background: 'linear-gradient(to left, #ffffff, transparent)' }} />
+        <CertificateRows items={items} onOpen={handleOpen} />
       </section>
 
       {selected && (
