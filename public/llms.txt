@@ -27,7 +27,8 @@ Individual products live at `https://www.volta-eg.com/product/{id}-{slug}`, cate
 ## Contact
 
 - Phone: +20 122 224 5464
-- WhatsApp: +20 102 502 1518
+- WhatsApp: +20 128 748 4676
+- Email: info@volta-eg.com
 - [Facebook](https://www.facebook.com/voltastabilizer)
 - Location: Beni Suef, Egypt
 

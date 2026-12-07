@@ -2,9 +2,11 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Truck, Clock, ShieldCheck, MapPin, AlertCircle, Phone } from 'lucide-react';
 import useSeo from '@/hooks/useSeo';
+import { useContact } from '@/hooks/useContact';
 
 const ShippingPolicy = () => {
     const { t } = useTranslation();
+    const contact = useContact();
   useSeo({
     title: t('shipping_policy.title'),
     description: t('seo.default_description'),
@@ -160,7 +162,7 @@ const ShippingPolicy = () => {
                         <div className="flex flex-col md:flex-row justify-center items-center gap-8">
                             <div className="flex items-center gap-3">
                                 <Phone className="text-secondary" size={24} />
-                                <span className="text-2xl font-bold">01222245464</span>
+                                <a href={contact.phoneHref} dir="ltr" className="text-2xl font-bold hover:underline">{contact.phone}</a>
                             </div>
                             <div className="flex items-center gap-3">
                                 <MapPin className="text-secondary" size={24} />

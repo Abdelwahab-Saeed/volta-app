@@ -8,6 +8,7 @@
 
 import { pickTranslation } from './translations.js';
 import { escapeHtml, richTextToPlain } from './richText.js';
+import { contactInfo } from './contact.js';
 
 export const SITE_URL = 'https://www.volta-eg.com';
 export const BRAND = { ar: 'فولتا', en: 'Volta' };
@@ -130,6 +131,7 @@ export function siteJsonLd(settings = {}) {
         .map((key) => settings[key])
         .filter((url) => typeof url === 'string' && /^https?:\/\//.test(url))
         .map((url) => url.replace(/\/+$/, ''));
+    const contact = contactInfo(settings);
 
     return {
         '@context': 'https://schema.org',
@@ -145,7 +147,8 @@ export function siteJsonLd(settings = {}) {
                 description:
                     'شركة فولتا للاستبليزر وحلول الكهرباء: مثبتات الجهد الكهربائي (الاستبليزر)، المحولات، وأجهزة الحماية الكهربائية في مصر.',
                 foundingDate: '2011',
-                telephone: '+201222245464',
+                telephone: contact.phoneInternational,
+                email: contact.email,
                 address: {
                     '@type': 'PostalAddress',
                     streetAddress: 'Villa No. 869, 3rd District (Consultants’ Area)',
@@ -157,14 +160,16 @@ export function siteJsonLd(settings = {}) {
                 contactPoint: [
                     {
                         '@type': 'ContactPoint',
-                        telephone: '+201222245464',
+                        telephone: contact.phoneInternational,
+                        email: contact.email,
                         contactType: 'customer service',
                         areaServed: 'EG',
                         availableLanguage: ['ar', 'en'],
                     },
                     {
+                        // The WhatsApp number, where orders and quotes are handled.
                         '@type': 'ContactPoint',
-                        telephone: '+201025021518',
+                        telephone: contact.whatsappInternational,
                         contactType: 'sales',
                         areaServed: 'EG',
                         availableLanguage: ['ar'],

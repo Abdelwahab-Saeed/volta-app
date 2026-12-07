@@ -1,12 +1,8 @@
-import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mail, PhoneCall, Facebook, Instagram, Twitter, Youtube } from 'lucide-react';
 import { TikTokIcon, WhatsAppIcon } from '@/components/icons/BrandIcons';
 import { useSettingsStore } from '@/stores/useSettingsStore';
-
-const EMAIL = 'info@volta-eg.com';
-const PHONE = '01222245464';
-const WHATSAPP_URL = 'https://wa.me/+201025021518';
+import { useContact } from '@/hooks/useContact';
 
 // Social networks set in the admin settings; each one only shows when it has a link.
 const NETWORKS = [
@@ -17,25 +13,21 @@ const NETWORKS = [
   { key: 'tiktok', name: 'TikTok', Icon: TikTokIcon },
 ];
 
-const CONTACTS = [
-  { key: 'email', href: `mailto:${EMAIL}`, label: EMAIL, Icon: Mail },
-  { key: 'phone', href: `tel:+2${PHONE}`, label: PHONE, Icon: PhoneCall },
-];
-
-/* Email, phone and social links.
+/* Email, phone and social links (all from the admin settings).
    - variant "bar": desktop strip under the main header (contacts at the start, socials at the end).
    - variant "menu": stacked block for the mobile hamburger menu. */
 export default function ContactBar({ variant = 'bar' }) {
   const { t } = useTranslation();
   const settings = useSettingsStore((state) => state.settings);
-  const fetchSettings = useSettingsStore((state) => state.fetchSettings);
+  const contact = useContact();
 
-  useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
+  const CONTACTS = [
+    { key: 'email', href: contact.emailHref, label: contact.email, Icon: Mail },
+    { key: 'phone', href: contact.phoneHref, label: contact.phone, Icon: PhoneCall },
+  ];
 
   const socials = [
-    { key: 'whatsapp', name: 'WhatsApp', Icon: WhatsAppIcon, href: WHATSAPP_URL },
+    { key: 'whatsapp', name: 'WhatsApp', Icon: WhatsAppIcon, href: contact.whatsappHref },
     ...NETWORKS.filter((n) => settings[n.key]).map((n) => ({ ...n, href: settings[n.key] })),
   ];
 

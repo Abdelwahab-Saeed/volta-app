@@ -24,9 +24,11 @@ import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import SafeImage from "@/components/common/SafeImage";
 import ContactBar from "./ContactBar";
+import { useContact } from "@/hooks/useContact";
 
 export default function Header() {
   const { t } = useTranslation();
+  const contact = useContact();
   const user = useAuthStore((state) => state.user);
   const cartCount = useCartStore((state) => state.cartItems?.length || 0);
   const wishlistCount = useWishlistStore((state) => state.wishlistItems?.length || 0);
@@ -59,7 +61,7 @@ export default function Header() {
       setIsUserDropdownOpen(false);
       setIsMenuOpen(false);
       navigate('/');
-    } catch (error) {
+    } catch {
       toast.error(t('header.logout_error'));
     }
   };
@@ -72,7 +74,7 @@ export default function Header() {
         <div className="flex items-center gap-4">
           <LanguageSwitcher />
         </div>
-        <a href="tel:+201222245464" className="hover:underline">{t('header.contact')}</a>
+        <a href={contact.phoneHref} className="hover:underline">{t('header.contact')}</a>
       </div>
 
       {/* --- Main Header --- */}
