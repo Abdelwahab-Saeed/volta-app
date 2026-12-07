@@ -5,14 +5,22 @@ import { useTranslation } from 'react-i18next';
 import { useLocalize } from '@/lib/localize';
 import { Loader2, Square, ChevronRight } from 'lucide-react';
 import useSeo from '@/hooks/useSeo';
+import SafeImage from '@/components/common/SafeImage';
+import { breadcrumbJsonLd, imageUrl, jsonLdGraph, postPath, toPlainText } from '@/lib/seo';
 
 export default function Posts() {
     const { t } = useTranslation();
     const tr = useLocalize();
-  useSeo({
-    title: t('header.blog'),
-    description: t('seo.blog_description'),
-  });
+    useSeo({
+        title: t('header.blog'),
+        description: t('seo.blog_description'),
+        jsonLd: jsonLdGraph([
+            breadcrumbJsonLd([
+                { name: t('header.home'), path: '/' },
+                { name: t('footer.blog'), path: '/blog' },
+            ]),
+        ]),
+    });
 
     const [posts, setPosts] = useState([]);
     const [pagination, setPagination] = useState(null);
@@ -82,30 +90,34 @@ export default function Posts() {
                     <>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                             {posts.map((post) => (
-                                <div key={post.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition-shadow flex flex-col h-full">
-                                    <div className="aspect-video w-full overflow-hidden">
-                                        <img
-                                            src={`${import.meta.env.VITE_IMAGES_URL}/${post.image}`}
-                                            alt={tr(post, 'title')}
+                                <article key={post.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-md transition-shadow flex flex-col h-full">
+                                    {/* The image repeats the title link, so it is hidden from screen readers and tab order. */}
+                                    <Link to={postPath(post)} tabIndex={-1} aria-hidden="true" className="aspect-video w-full overflow-hidden">
+                                        <SafeImage
+                                            src={imageUrl(import.meta.env.VITE_IMAGES_URL, post.image)}
+                                            alt=""
                                             className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                                         />
-                                    </div>
+                                    </Link>
                                     <div className="p-6 flex flex-col flex-1">
                                         <h2 className="text-xl font-bold text-slate-800 mb-3 line-clamp-2">
-                                            {tr(post, 'title')}
+                                            <Link to={postPath(post)} className="hover:text-secondary transition-colors">
+                                                {tr(post, 'title')}
+                                            </Link>
                                         </h2>
                                         <p className="text-slate-600 mb-6 line-clamp-3 text-sm flex-1">
-                                            {tr(post, 'description')}
+                                            {toPlainText(tr(post, 'description'))}
                                         </p>
                                         <Link
-                                            to={`/blog/${post.id}`}
+                                            to={postPath(post)}
                                             className="inline-flex items-center text-secondary font-semibold hover:text-blue-700 transition-colors"
                                         >
                                             {t('blog.read_more')}
-                                            <ChevronRight size={18} className="ml-1 rtl:rotate-180" />
+                                            <span className="sr-only">: {tr(post, 'title')}</span>
+                                            <ChevronRight size={18} className="ms-1 rtl:rotate-180" aria-hidden="true" />
                                         </Link>
                                     </div>
-                                </div>
+                                </article>
                             ))}
                         </div>
 

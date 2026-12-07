@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
 import {
     ChevronRight,
 } from "lucide-react";
@@ -16,16 +16,36 @@ import ProductView from "@/components/product/ProductView";
 import SpecialProducts from "@/components/home/SpecialProducts";
 import { trackEvent } from '@/lib/pixel';
 import useSeo from '@/hooks/useSeo';
-import useProductJsonLd from '@/hooks/useProductJsonLd';
+import { getProducts } from '@/api/products.api';
+import {
+    breadcrumbJsonLd,
+    categoryPath,
+    idFromParam,
+    imageUrl,
+    jsonLdGraph,
+    productJsonLd,
+    productPath,
+    recordSeo,
+    shortName,
+} from '@/lib/seo';
+
+const IMAGES_URL = import.meta.env.VITE_IMAGES_URL;
 
 export default function ProductDetails() {
-    const { id } = useParams();
+    const { id: param } = useParams();
+    const id = idFromParam(param);
+    const { pathname } = useLocation();
     const navigate = useNavigate();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const lng = i18n.language === 'en' ? 'en' : 'ar';
     const tr = useLocalize();
-    const { selectedProduct: product, fetchProductById, loading, error, clearSelectedProduct } = useProductStore();
+    const { selectedProduct, fetchProductById, error, clearSelectedProduct } = useProductStore();
     const [quantity, setQuantity] = useState(1);
-    const [mainImage, setMainImage] = useState("");
+    // The id whose request has finished. The store's own loading flag starts false, which showed
+    // "not found" (and would set noindex) for a moment before the request even started.
+    const [settledId, setSettledId] = useState(null);
+    const settled = settledId === id;
+    const product = settled && selectedProduct && String(selectedProduct.id) === id ? selectedProduct : null;
 
     const addToCart = useCartStore(state => state.addToCart);
     const cartItems = useCartStore(state => state.cartItems);
@@ -36,32 +56,70 @@ export default function ProductDetails() {
     const isAuthenticated = useAuthStore(state => state.isAuthenticated);
 
     const [addingStr, setAddingStr] = useState(false);
-    const { products: allProducts, fetchProducts } = useProductStore();
-
-    useSeo({
-        title: tr(product, 'name'),
-        description: tr(product, 'description') || t('seo.default_description'),
-        image: product?.image
-            ? `${import.meta.env.VITE_IMAGES_URL}/${product.image}`
-            : undefined,
-        type: 'product',
-    });
-    useProductJsonLd(product);
+    const [relatedProducts, setRelatedProducts] = useState([]);
 
     useEffect(() => {
-        fetchProducts();
-    }, [fetchProducts]);
-
-    const relatedProducts = allProducts.filter(p => p.category_id === product?.category_id && p.id !== product?.id).slice(0, 8);
-
-    useEffect(() => {
-        fetchProductById(id);
-        return () => clearSelectedProduct();
+        let cancelled = false;
+        if (!id) {
+            setSettledId(id);
+            return undefined;
+        }
+        fetchProductById(id).finally(() => !cancelled && setSettledId(id));
+        return () => {
+            cancelled = true;
+            clearSelectedProduct();
+        };
     }, [id, fetchProductById, clearSelectedProduct]);
+
+    // Other products of the same category: internal links for search engines, choices for the visitor.
+    const categoryId = product?.category_id ?? product?.category?.id;
+    useEffect(() => {
+        if (!categoryId) return undefined;
+        let cancelled = false;
+        getProducts({ category: categoryId, limit: 9 })
+            .then((response) => {
+                const items = response.data?.data?.items ?? [];
+                if (!cancelled) setRelatedProducts(items.filter((item) => String(item.id) !== id).slice(0, 8));
+            })
+            .catch(() => {});
+        return () => { cancelled = true; };
+    }, [categoryId, id]);
+
+    // Old links (/product/12) and links with an outdated slug move to the canonical URL. Marked so the
+    // pixel does not count the move as a second page view.
+    const canonicalPath = product ? productPath(product) : null;
+    useEffect(() => {
+        if (canonicalPath && pathname !== canonicalPath) {
+            navigate(canonicalPath, { replace: true, state: { canonicalRedirect: true } });
+        }
+    }, [canonicalPath, pathname, navigate]);
+
+    const category = product?.category;
+    const name = tr(product, 'name');
+    const seo = product ? recordSeo(product, lng) : null;
+    useSeo({
+        ready: settled,
+        title: seo?.title || t('product.not_found'),
+        description: seo?.description,
+        image: product?.image ? imageUrl(IMAGES_URL, product.image) : undefined,
+        type: 'product',
+        canonical: canonicalPath ?? undefined,
+        noindex: !product,
+        jsonLd: product
+            ? jsonLdGraph([
+                productJsonLd(product, { lng, imagesUrl: IMAGES_URL, category }),
+                breadcrumbJsonLd([
+                    { name: t('header.home'), path: '/' },
+                    { name: t('header.products'), path: '/products' },
+                    ...(category?.id ? [{ name: tr(category, 'name'), path: categoryPath(category) }] : []),
+                    { name: shortName(name), path: canonicalPath },
+                ]),
+            ])
+            : null,
+    });
 
     useEffect(() => {
         if (product) {
-            setMainImage(product.image);
             setQuantity(1); // Default to 1, not stock
             trackEvent('ViewContent', {
                 content_ids: [product.id],
@@ -72,7 +130,7 @@ export default function ProductDetails() {
         }
     }, [product]);
 
-    if (loading) {
+    if (!settled) {
         return (
             <div className="flex items-center justify-center min-h-[60vh]">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-secondary"></div>
@@ -101,7 +159,7 @@ export default function ProductDetails() {
         }
         try {
             await toggleWishlist(product);
-        } catch (error) {
+        } catch {
             // Handled in store
         }
     };
@@ -114,7 +172,7 @@ export default function ProductDetails() {
         }
         try {
             await addToComparison(product);
-        } catch (error) {
+        } catch {
             // Handled in store
         }
     };
@@ -157,14 +215,20 @@ export default function ProductDetails() {
 
     return (
         <div className="container mx-auto px-4 py-8 font-sans transition-all duration-300">
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-sm text-gray-500 mb-8 overflow-x-auto whitespace-nowrap scrollbar-hide">
+            {/* Breadcrumb: the same trail as the BreadcrumbList structured data above */}
+            <nav aria-label={t('product.breadcrumb')} className="flex items-center gap-2 text-sm text-gray-500 mb-8 overflow-x-auto whitespace-nowrap scrollbar-hide">
                 <Link to="/" className="hover:text-secondary">{t('header.home')}</Link>
-                <ChevronRight size={14} className="flex-shrink-0 rtl:rotate-180" />
+                <ChevronRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
                 <Link to="/products" className="hover:text-secondary">{t('header.products')}</Link>
-                <ChevronRight size={14} className="flex-shrink-0 rtl:rotate-180" />
-                <span className="text-gray-900 font-medium truncate max-w-[200px]">{tr(product, 'name')}</span>
-            </div>
+                {category?.id && (
+                    <>
+                        <ChevronRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
+                        <Link to={categoryPath(category)} className="hover:text-secondary">{tr(category, 'name')}</Link>
+                    </>
+                )}
+                <ChevronRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
+                <span className="text-gray-900 font-medium truncate max-w-50" aria-current="page">{shortName(name)}</span>
+            </nav>
 
             {/* Main Product View */}
             <ProductView

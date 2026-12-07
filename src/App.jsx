@@ -4,7 +4,8 @@ import { useAuthStore } from './stores/useAuthStore';
 import { useCartStore } from './stores/useCartStore';
 import { useWishlistStore } from './stores/useWishlistStore';
 import { useComparisonStore } from './stores/useComparisonStore';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import PageSeo from './components/common/PageSeo';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import Links from './components/layout/Links';
@@ -52,7 +53,10 @@ function PixelTracker() {
 
   // Fires on mount too, so the initial page view is covered here and nowhere
   // else. See src/lib/pixel.js for why the pixel no longer loads at boot.
+  // A page moving itself to its canonical URL (an old /product/12 link, the
+  // old /products?category= or /home) is the same page view, not a new one.
   useEffect(() => {
+    if (location.state?.canonicalRedirect) return;
     trackPageView();
   }, [location]);
 
@@ -103,29 +107,31 @@ function App() {
           still downloading. */}
       <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
       <Routes>
-        <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
+        {/* Pages that must not appear in search results get noindex (robots.txt also keeps crawlers out). */}
+        <Route path="/register" element={<><PageSeo titleKey="auth.register_title" noindex /><Register /></>} />
+        <Route path="/login" element={<><PageSeo titleKey="auth.login_title" noindex /><Login /></>} />
+        <Route path="/forgot-password" element={<><PageSeo titleKey="auth.recovery_title" noindex /><ForgotPassword /></>} />
+        <Route path="/reset-password" element={<><PageSeo titleKey="auth.reset_password" noindex /><ResetPassword /></>} />
         <Route path="/" element={<Home />} />
-        <Route path="/home" element={<Home />} />
+        <Route path="/home" element={<Navigate to="/" replace state={{ canonicalRedirect: true }} />} />
+        {/* :id is "12-voltage-stabilizer-10kva": the id, then a slug for people and search engines */}
         <Route path='/product/:id' element={<ProductDetails />} />
-        {/* Protected Routes */}
         <Route path='/products' element={<Products />} />
-        <Route path='/search' element={<SearchResults />} />
-        <Route path='/offers' element={<Offers />} />
+        <Route path='/category/:categoryId' element={<Products />} />
+        <Route path='/search' element={<><PageSeo titleKey="seo.search_title" noindex /><SearchResults /></>} />
+        <Route path='/offers' element={<><PageSeo titleKey="offers.title" descriptionKey="offers.subtitle" /><Offers /></>} />
         <Route path='/offers/:id' element={<OfferDetails />} />
-        <Route path='/comparison' element={<ProtectedRoute><Comparison /></ProtectedRoute>} />
-        <Route path='/cart' element={<Cart />} />
-        <Route path='/checkout' element={<Checkout />} />
+        <Route path='/comparison' element={<><PageSeo titleKey="comparison.title" noindex /><ProtectedRoute><Comparison /></ProtectedRoute></>} />
+        <Route path='/cart' element={<><PageSeo titleKey="cart.title" noindex /><Cart /></>} />
+        <Route path='/checkout' element={<><PageSeo titleKey="seo.checkout_title" noindex /><Checkout /></>} />
         {/* Offers are bought directly, never through the cart */}
-        <Route path='/checkout/offer/:id' element={<OfferCheckout />} />
-        <Route path='/wishlist' element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />
+        <Route path='/checkout/offer/:id' element={<><PageSeo titleKey="seo.checkout_title" noindex /><OfferCheckout /></>} />
+        <Route path='/wishlist' element={<><PageSeo titleKey="wishlist.title" noindex /><ProtectedRoute><Wishlist /></ProtectedRoute></>} />
 
         <Route element={<ProtectedRoute><ProfileLayout /></ProtectedRoute>}>
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/orders" element={<Orders />} />
-          <Route path="/addresses" element={<Address />} />
+          <Route path="/profile" element={<><PageSeo titleKey="profile.title" noindex /><Profile /></>} />
+          <Route path="/orders" element={<><PageSeo titleKey="orders.title" noindex /><Orders /></>} />
+          <Route path="/addresses" element={<><PageSeo titleKey="address.title" noindex /><Address /></>} />
         </Route>
 
         <Route path="/about-us" element={<AboutUs />} />

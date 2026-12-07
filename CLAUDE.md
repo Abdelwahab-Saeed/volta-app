@@ -28,6 +28,20 @@ The API is the separate `volta-back` repo; its `docs/offers-and-money.md` explai
   savings/free, red only for problems. Offers without an image use `OfferPlaceholder`.
 - Layout must work in RTL and LTR: use `start`/`end`/`ms`/`me` utilities and `rtl:`/`ltr:` variants, not left/right.
 - Every user-facing string goes through `t()` with keys in both `ar.json` and `en.json`.
+- **SEO** (`src/lib/seo.js` is the single source, shared by the app, `vite.config.js` and `scripts/seo/build.mjs`):
+  - Every page sets its tags with `useSeo` (title, description, canonical, JSON-LD) or `<PageSeo>` for fixed texts;
+    pages with no search value (cart, checkout, account, auth, search) pass `noindex`.
+  - Product, category and article URLs are `/{type}/{id}-{slug}` (`productPath`/`categoryPath`/`postPath`, slug from
+    the API). Always link through those helpers. Pages read the id with `idFromParam` and redirect to the
+    canonical URL with `state: { canonicalRedirect: true }`, which PixelTracker skips (no double PageView).
+  - `index.html` tags between `<!--seo:start-->`/`<!--seo:end-->` are generated; don't write tags there.
+    `npm run seo:build` (after `vite build`) writes `dist/sitemap.xml` and prerendered `dist/_seo/*.html` from the
+    live API; Apache serves those (docs/SERVER-RUNBOOK.md step 5). Anything a crawler needs must be in what that
+    script renders, not only in React.
+  - Admin texts (descriptions, articles) use a small format rendered by `RichText` (`src/lib/richText.js`):
+    `##` headings, `-` lists, `**bold**`, `[text](/product/12)`. Never `dangerouslySetInnerHTML` them.
+  - Arabic is the default language; the browser language is ignored on purpose (only a choice stored by the
+    language switcher switches to English). Keep `index.html`'s bootstrap script and `src/i18n.js` in sync.
 - Home page sections live in `src/components/home` and share `SectionHeading` and `Reveal`. Partners & clients,
   certificates and team come from the admin (`/api/partners`, `/api/certificates`, `/api/team`) and hide themselves
   when empty. Keep motion behind `prefers-reduced-motion` (see the `.reveal` / `.marquee-*` rules in `index.css`).

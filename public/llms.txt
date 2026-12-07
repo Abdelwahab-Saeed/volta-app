@@ -1,8 +1,8 @@
 # Volta — Voltage Stabilizers & Electrical Solutions
 
-> Volta (شركة فولتا للاستبليزر وحلول الكهرباء) is an Egyptian company specialising in voltage stabilizers, transformers, inverters, ATS units and electrical protection devices. It is the exclusive agent for the STABILIZER VOLTA and VOLTAFAY brands, is based in Beni Suef, Egypt, and is an extension of Al-Handasia for Electrical Protection, founded in 2011.
+> Volta (شركة فولتا للاستبليزر وحلول الكهرباء) is an Egyptian company specialising in voltage stabilizers, transformers, inverters, ATS units and electrical protection devices. It is the exclusive agent for the STABILIZER VOLTA and VOLTAFY brands, is based in Beni Suef, Egypt, and is an extension of Al-Handasia for Electrical Protection, founded in 2011.
 
-volta-eg.com is an online store. The interface is bilingual, Arabic and English, with Arabic as the default. Prices are in Egyptian pounds (EGP). The catalogue, categories and banners are served from an API at api.volta-eg.com, so page content is rendered client-side.
+volta-eg.com is an online store. The interface is bilingual, Arabic and English, with Arabic as the default. Prices are in Egyptian pounds (EGP). The catalogue, categories and banners are served from an API at api.volta-eg.com. Product, category, article and information pages are also served pre-rendered, so their title, description, text and structured data (schema.org JSON-LD) are readable without running JavaScript.
 
 ## Main pages
 
@@ -14,7 +14,7 @@ volta-eg.com is an online store. The interface is bilingual, Arabic and English,
 
 ## Product range
 
-Individual products live at `https://www.volta-eg.com/product/{id}` and category listings at `https://www.volta-eg.com/products?category={id}`. Categories include voltage stabilizers (automatic, auto-manual, three-phase, imported Pro), inverters, smart devices, ATS units, electrical panels, electric shock protection, frequency inverters, and sensors.
+Individual products live at `https://www.volta-eg.com/product/{id}-{slug}`, category listings at `https://www.volta-eg.com/category/{id}-{slug}` and articles at `https://www.volta-eg.com/blog/{id}-{slug}` (the number alone also works and redirects to the full address). Categories include voltage stabilizers (automatic, auto-manual, three-phase, imported Pro), inverters, smart devices, ATS units, electrical panels, electric shock protection, frequency inverters, and sensors.
 
 - [Sitemap](https://www.volta-eg.com/sitemap.xml): Every indexable URL, including all product and category pages
 
@@ -33,4 +33,4 @@ Individual products live at `https://www.volta-eg.com/product/{id}` and category
 
 ## Optional
 
-- [robots.txt](https://www.volta-eg.com/robots.txt): Crawling rules. Cart, checkout, authentication and account pages are disallowed and contain no useful content.
+- [robots.txt](https://www.volta-eg.com/robots.txt): Crawling rules. Cart, checkout, search, authentication and account pages are disallowed and contain no useful content.

@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import i18n, { baseLanguage, SUPPORTED_LANGUAGES } from '@/i18n';
+import i18n from '@/i18n';
+import { pickTranslation } from './translations';
 
 /**
  * Returns the current-language value of a bilingual API field.
@@ -14,17 +15,7 @@ import i18n, { baseLanguage, SUPPORTED_LANGUAGES } from '@/i18n';
  * plain field for objects cached before the API sent per-language keys.
  */
 export function localize(entity, field, lng = i18n.language) {
-    if (!entity || typeof entity !== 'object') return '';
-
-    const current = baseLanguage(lng);
-    const languages = [current, ...SUPPORTED_LANGUAGES.filter((language) => language !== current)];
-
-    for (const language of languages) {
-        const value = entity[`${field}_${language}`];
-        if (value) return value;
-    }
-
-    return entity[field] || '';
+    return pickTranslation(entity, field, lng);
 }
 
 /**

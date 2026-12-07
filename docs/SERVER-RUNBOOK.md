@@ -316,6 +316,133 @@ Add a logrotate entry for `/var/log/volta-image-optimizer.log` eventually.
 
 ---
 
+## Step 5 — Serve prerendered pages (SEO)
+
+Without this step every URL returns the same empty `index.html`. Google renders the JavaScript
+eventually, but Facebook/WhatsApp link previews, Bing and AI crawlers do not run it: they see the home page
+title on every product and no text at all.
+
+`node scripts/seo/build.mjs` (run after `vite build`) writes, from the live API:
+
+- `dist/sitemap.xml` with every product, category, article and static page;
+- `dist/_seo/<path>.html` for each of those URLs: a copy of `index.html` with that page's own title,
+  description, canonical, Open Graph tags and JSON-LD, plus its text as plain HTML inside `#root`. React
+  replaces that text on load, so visitors see exactly the same app as before.
+
+Apache then serves `_seo/<path>.html` for a URL that has one, and the normal `index.html` for everything else.
+
+**Order:** deploy the backend first (`php artisan migrate`, which adds the slug and meta columns). The
+frontend works against the old API too, but product URLs only get their slug (`/product/12-voltafy-…`) once
+the API returns one.
+
+### 5a. Back up the vhost
+
+The React Router fallback lives in the vhost, not in `.htaccess`, so the new rules go there too (rules in
+`.htaccess` would switch the vhost's rules off, see Step 1).
+
+```bash
+grep -ln 'volta-app/dist' /etc/httpd/conf.d/*.conf      # the file(s) to edit, often one for :80 and one for :443
+cp /etc/httpd/conf.d/<that file> /root/vhost-backup-$(date +%F).conf
+grep -n -B2 -A15 '<Directory "\?/var/www/volta-app/dist' /etc/httpd/conf.d/<that file>
+```
+
+### 5b. Add the rules
+
+Inside `<Directory /var/www/volta-app/dist>`, put these lines **after `RewriteEngine On` and before the
+existing fallback** (the `RewriteCond %{REQUEST_FILENAME} !-f` / `RewriteRule ... /index.html` lines, which
+stay as they are):
+
+```apache
+    # Prerendered pages (scripts/seo/build.mjs) ------------------------------------
+    # The files are only reachable under the page's own URL, never as /_seo/...
+    RewriteRule ^_seo(/|$) - [R=404,L]
+
+    # Real files (assets, images, robots.txt, sitemap.xml) are served as they are.
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^ - [L]
+
+    # The home page, then any page that has a prerendered copy.
+    RewriteCond %{DOCUMENT_ROOT}/_seo/index.html -f
+    RewriteRule ^$ /_seo/index.html [END]
+    RewriteCond %{DOCUMENT_ROOT}/_seo%{REQUEST_URI}.html -f
+    RewriteRule ^ /_seo%{REQUEST_URI}.html [END]
+    # -------------------------------------------------------------------------------
+```
+
+`[END]` stops the rewritten request from going through the rules again (so the `_seo` 404 rule never
+hits it). Every rule checks the file exists first, so with no `_seo/` folder (right after `vite build`, or
+if the script never ran) the site behaves exactly as before.
+
+If the `<Directory>` block is inside each vhost rather than shared, edit both (:80 and :443). Then:
+
+```bash
+apachectl configtest && systemctl reload httpd
+```
+
+### 5c. Build the pages
+
+```bash
+cd /var/www/volta-app
+git pull
+npm ci
+npx vite build && node scripts/seo/build.mjs
+```
+
+The script prints how many pages and sitemap URLs it wrote. If the API cannot be read it writes nothing
+and exits non-zero; the site still works, just without the prerendered copies.
+
+**Always run the two together.** `vite build` empties `dist/`, `_seo/` included; until the script runs again
+pages fall back to the plain `index.html`.
+
+### 5d. Keep it fresh
+
+New products and articles appear on the next run. Install the hourly cron:
+
+```bash
+command -v node                                   # must match the path in the cron file
+sudo cp /var/www/volta-app/scripts/volta-seo.cron /etc/cron.d/volta-seo
+```
+
+### 5e. Verify
+
+```bash
+UA="facebookexternalhit/1.1"
+
+# 1. each page has its own title (not the home page title)
+curl -sS -A "$UA" https://www.volta-eg.com/products | grep -o '<title>[^<]*'
+curl -sS -A "$UA" https://www.volta-eg.com/blog     | grep -o '<title>[^<]*'
+
+# 2. a product: its title, canonical with the slug, Product JSON-LD and the text in the body
+P=$(grep -o 'https://www.volta-eg.com/product/[^<]*' /var/www/volta-app/dist/sitemap.xml | head -1)
+curl -sS -A "$UA" "$P" | grep -oE '<title>[^<]*|rel="canonical" href="[^"]*"|"@type":"Product"|class="seo-fallback"'
+
+# 3. the old id-only address still answers with the same page
+curl -sS "$(echo "$P" | sed -E 's#(/product/[0-9]+)-.*#\1#')" | grep -o 'rel="canonical" href="[^"]*"'
+
+# 4. unchanged: real files, routes without a copy, and /_seo itself hidden
+curl -sS -o /dev/null -w "robots=%{http_code}\n"  https://www.volta-eg.com/robots.txt
+curl -sS -o /dev/null -w "cart=%{http_code}\n"    https://www.volta-eg.com/cart
+curl -sS -o /dev/null -w "_seo=%{http_code}\n"    https://www.volta-eg.com/_seo/index.html
+```
+
+**Pass criteria:** 1 and 2 show the page's own texts; 3 shows the same canonical as 2; 4 prints `200`,
+`200`, `404`. Then paste a product URL into the
+[Rich Results Test](https://search.google.com/test/rich-results) (expect *Product* and *Breadcrumbs*) and
+into Facebook's [Sharing Debugger](https://developers.facebook.com/tools/debug/) (expect the product
+image and name), and submit `https://www.volta-eg.com/sitemap.xml` in Google Search Console.
+
+### 5f. Rollback
+
+```bash
+cp /root/vhost-backup-*.conf /etc/httpd/conf.d/<that file> && systemctl reload httpd
+rm -f /etc/cron.d/volta-seo
+```
+
+Or, without touching Apache: `rm -rf /var/www/volta-app/dist/_seo` (every rule checks the file exists, so
+the site goes straight back to plain `index.html`; remove the cron too or it comes back within the hour).
+
+---
+
 ## Rollback cheat sheet
 
 | Step | Undo |
@@ -324,6 +451,7 @@ Add a logrotate entry for `/var/log/volta-image-optimizer.log` eventually.
 | 2 | restore `/root/laravel-htaccess-backup-*`, then `find .../uploads -name '*.png.webp' -delete` |
 | 3 | `rm -rf dist && cp -a /root/dist-backup-* /var/www/volta-app/dist` |
 | 4 | `rm /etc/cron.d/volta-image-optimizer` |
+| 5 | restore `/root/vhost-backup-*.conf` and reload, `rm /etc/cron.d/volta-seo` (or just `rm -rf dist/_seo` + the cron) |
 
 ---
 
@@ -353,17 +481,8 @@ Done in code (ships with the next `git pull` + `npm run build`):
 
 Still outstanding:
 
-- **`ar-EG` direction bug** — `i18n.js` compares `lng === 'ar'`, but browsers report
-  `ar-EG`, flipping Arabic users to LTR after JS loads. Both a UX bug and a CLS source.
 - **Locale files** — `ar.json` (33 KB) and `en.json` (26 KB) are both bundled into
   the entry, but a visitor only ever uses one.
 - **Upload size cap** — the admin panel still accepts 1.5 MB PNGs.
-- **SEO** — meta tags, robots.txt, sitemap.xml and structured data are done, but
-  page *content* still reaches crawlers as an empty `<div id="root">`. Google
-  renders JS and will see it; most other crawlers will not. Only prerendering or
-  SSR fixes that.
-- **Sitemap freshness** — `public/sitemap.xml` is generated, not live. Re-run
-  `node scripts/generate-sitemap.mjs` and rebuild whenever products or
-  categories change, otherwise new products never get submitted to Google.
 - **Dead files** — `components/example.jsx` and `components/component-example.jsx`
   are unreferenced.
