@@ -18,6 +18,9 @@ The API is the separate `volta-back` repo; its `docs/offers-and-money.md` explai
   showing the new quote) and an `Idempotency-Key` kept in sessionStorage.
 - Cart prices use `product.final_price` (the API sends `discount_price: 0`, not null, when there is no discount).
   Shipping mirrors the backend: product shipping × quantity; 0 = free shipping (there is no fixed fee).
+- Product lists follow the admin's display order: send no `sort` for it ("الترتيب المقترح", the default) and
+  `sort=asc|desc` only when the customer picks a price sort. The price filter (`components/products/PriceFilter`)
+  takes its bounds from the API's `price_range`, never a fixed range; the API filters on the final price.
 - Guest cart items have `local-` ids; on login `fetchCart` merges them into the account cart (`POST /cart/merge`)
   instead of replacing them. Logout clears the cart (App.jsx auth subscription).
 - Meta Pixel (`src/lib/pixel.js`): each event is sent once from the browser; a Conversions API Gateway in Meta copies

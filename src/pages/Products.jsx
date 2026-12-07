@@ -3,7 +3,7 @@ import { ChevronDown, LayoutGrid, Search, Square, StretchHorizontal, Loader2 } f
 import { SortDropdown } from '@/components/ui/SortDropdown';
 import { useState, useEffect } from 'react';
 import { Check } from 'lucide-react';
-import { Slider } from '@/components/ui/slider';
+import PriceFilter from '@/components/products/PriceFilter';
 import WideProductCard from '@/components/WideProductCard';
 import { useCategoryStore } from '@/stores/useCategoryStore';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -34,19 +34,18 @@ export default function Products() {
   const { categoryId: categoryParam } = useParams();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const [sort, setSort] = useState('price_asc');
+  // 'default' is the order set in the dashboard; the price sorts are the customer's choice.
+  const [sort, setSort] = useState('default');
 
-  // priceRange follows the thumbs live so the labels update while dragging.
-  // appliedPriceRange only moves when the drag ends, and it is what the fetch
-  // effect depends on - otherwise every mousemove fired another API request.
-  const [priceRange, setPriceRange] = useState([0, 100000]);
-  const [appliedPriceRange, setAppliedPriceRange] = useState([0, 100000]);
+  // The applied price range [min, max] in pounds, or null for any price. PriceFilter keeps the thumbs
+  // while dragging and only reports here when the range is settled, so dragging does not refetch.
+  const [priceFilter, setPriceFilter] = useState(null);
   const [mode, setMode] = useState('grid');
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 500);
 
   // Store
-  const { products, pagination, loading, error, fetchProducts } = useProductStore();
+  const { products, pagination, priceRange, loading, error, fetchProducts } = useProductStore();
   const categories = useCategoryStore((state) => state.categories);
   const categoriesLoading = useCategoryStore((state) => state.loading);
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
@@ -69,11 +68,18 @@ export default function Products() {
     }
   }, [isCategoryPage, canonicalPath, pathname, navigate]);
 
-  // Back to the first page whenever the category changes (adjusted while rendering, not in an effect,
-  // so the old page number is never fetched for the new category).
-  const [pageCategory, setPageCategory] = useState(categoryIdFromUrl);
-  if (pageCategory !== categoryIdFromUrl) {
-    setPageCategory(categoryIdFromUrl);
+  // Another category has other prices: its price filter starts over. Then any change of filter or order
+  // goes back to the first page (page 5 of the old results may not exist). Both are adjusted while
+  // rendering, not in an effect, so the stale combination is never fetched.
+  const [filterCategory, setFilterCategory] = useState(categoryIdFromUrl);
+  if (filterCategory !== categoryIdFromUrl) {
+    setFilterCategory(categoryIdFromUrl);
+    setPriceFilter(null);
+  }
+  const filtersKey = JSON.stringify([categoryIdFromUrl, sort, priceFilter, debouncedSearch]);
+  const [pageFilters, setPageFilters] = useState(filtersKey);
+  if (pageFilters !== filtersKey) {
+    setPageFilters(filtersKey);
     setCurrentPage(1);
   }
 
@@ -115,13 +121,16 @@ export default function Products() {
   const redirectingFromLegacyUrl = Boolean(legacyCategoryId) && !isCategoryPage;
   useEffect(() => {
     if (redirectingFromLegacyUrl) return;
-    const params = {
-      page: currentPage,
-      limit: 12,
-      sort: sort === 'price_asc' ? 'asc' : 'desc',
-      min_price: appliedPriceRange[0],
-      max_price: appliedPriceRange[1],
-    };
+    const params = { page: currentPage, limit: 12 };
+
+    // No sort: the API's own order, the one set in the dashboard.
+    if (sort === 'price_asc') params.sort = 'asc';
+    if (sort === 'price_desc') params.sort = 'desc';
+
+    if (priceFilter) {
+      params.min_price = priceFilter[0];
+      params.max_price = priceFilter[1];
+    }
 
     if (debouncedSearch) {
       params.search = debouncedSearch;
@@ -132,7 +141,7 @@ export default function Products() {
     }
 
     fetchProducts(params);
-  }, [redirectingFromLegacyUrl, currentPage, categoryIdFromUrl, sort, appliedPriceRange, debouncedSearch, fetchProducts]);
+  }, [redirectingFromLegacyUrl, currentPage, categoryIdFromUrl, sort, priceFilter, debouncedSearch, fetchProducts]);
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
@@ -229,26 +238,10 @@ export default function Products() {
 
             {/* Price Range Section */}
             <div className="p-4 md:p-6 mt-6 bg-light-background rounded-xl">
-              <h3 className="text-lg md:text-xl font-bold border-b-2 pb-4 text-primary mb-6">
+              <h3 className="text-lg md:text-xl font-bold border-b-2 pb-4 text-primary mb-5">
                 {t('products_page.price')}
               </h3>
-              <div className="px-1">
-                <Slider
-                  value={priceRange}
-                  onValueChange={setPriceRange}
-                  onValueCommit={setAppliedPriceRange}
-                  min={0}
-                  max={100000}
-                  step={100}
-                  dir="rtl"
-                  className="mb-6"
-                />
-                <div className="flex items-center justify-between mt-2 text-slate-600 font-medium text-sm md:text-base">
-                  <span>{priceRange[0].toLocaleString()} {t('common.currency')}</span>
-                  <span>—</span>
-                  <span>{priceRange[1].toLocaleString()} {t('common.currency')}</span>
-                </div>
-              </div>
+              <PriceFilter bounds={priceRange} value={priceFilter} onChange={setPriceFilter} loading={loading} />
             </div>
           </div>
         </aside>
@@ -260,8 +253,9 @@ export default function Products() {
           </h2>
           <hr className="border-slate-200 mb-4" />
 
-          <div className="flex justify-between items-baseline">
-            <div className="flex items-center gap-2 my-4">
+          {/* Wraps on phones: view buttons on one line, order and count on the next */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 my-4">
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => setMode('grid')}
                 aria-label={t('products_page.view_grid')}
@@ -285,8 +279,8 @@ export default function Products() {
               </button>
             </div>
 
-            <div className="flex gap-4">
-              <SortDropdown onChange={setSort} />
+            <div className="flex flex-wrap items-center gap-3">
+              <SortDropdown value={sort} onChange={setSort} />
               <button className="px-4 py-2 border border-slate-300 bg-slate-50 rounded-lg flex items-center gap-2 hover:bg-slate-100 transition-colors">
                 <span className="font-medium text-slate-700">{pagination?.total_items || 0}</span>
                 <span className="text-slate-500 text-sm">{t('products_page.total_products')}</span>
@@ -295,8 +289,8 @@ export default function Products() {
           </div>
 
 
-          {/* Loading State */}
-          {loading && (
+          {/* First load only; later loads keep the current results on screen, dimmed */}
+          {loading && products.length === 0 && (
             <div className="flex justify-center items-center py-20">
               <Loader2 className="w-12 h-12 text-primary animate-spin" />
             </div>
@@ -317,8 +311,8 @@ export default function Products() {
           )}
 
           {/* Products Grid/List */}
-          {!loading && !error && products.length > 0 && (
-            <>
+          {!error && products.length > 0 && (
+            <div aria-busy={loading} className={`transition-opacity duration-200 ${loading ? 'pointer-events-none opacity-50' : ''}`}>
               {mode === 'grid' ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 mt-6">
                   {products.map((product) => (
@@ -332,7 +326,7 @@ export default function Products() {
                   ))}
                 </div>
               )}
-            </>
+            </div>
           )}
 
           {/* Pagination */}

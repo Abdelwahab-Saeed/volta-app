@@ -368,7 +368,14 @@
         "view_grid": "عرض شبكي",
         "view_list": "عرض ممتد",
         "sort_price_asc": "السعر: من الأقل للأعلى",
-        "sort_price_desc": "السعر: من الأعلى للأقل"
+        "sort_price_desc": "السعر: من الأعلى للأقل",
+        "sort_default": "الترتيب المقترح",
+        "price_any": "كل الأسعار",
+        "price_from": "من",
+        "price_to": "إلى",
+        "price_reset": "إعادة ضبط",
+        "price_min_aria": "أقل سعر",
+        "price_max_aria": "أعلى سعر"
     },
     "search": {
         "results_for": "نتائج البحث عن",
