@@ -367,7 +367,14 @@
         "view_grid": "Grid View",
         "view_list": "List View",
         "sort_price_asc": "Price: Low to High",
-        "sort_price_desc": "Price: High to Low"
+        "sort_price_desc": "Price: High to Low",
+        "sort_default": "Recommended",
+        "price_any": "Any price",
+        "price_from": "From",
+        "price_to": "To",
+        "price_reset": "Reset",
+        "price_min_aria": "Minimum price",
+        "price_max_aria": "Maximum price"
     },
     "search": {
         "results_for": "Search results for",
