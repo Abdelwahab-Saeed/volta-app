@@ -335,45 +335,123 @@ Apache then serves `_seo/<path>.html` for a URL that has one, and the normal `in
 frontend works against the old API too, but product URLs only get their slug (`/product/12-voltafy-…`) once
 the API returns one.
 
-### 5a. Back up the vhost
+**Applied on 2026-12-08.** The two vhost files below are what the server runs now. Use this section to
+check them, to rebuild a server, or to roll back.
 
-The React Router fallback lives in the vhost, not in `.htaccess`, so the new rules go there too (rules in
-`.htaccess` would switch the vhost's rules off, see Step 1).
+### 5a. One address for the whole site: `https://www.volta-eg.com`
+
+Before this step the site answered on four addresses (`http://` and `https://`, with and without `www`),
+all with `200` and no redirect, so Google saw four copies of every page and visitors could stay on plain
+http. The certbot redirect in the :80 vhost never ran: it had no `RewriteEngine On` at vhost level, and it
+only matched `volta-eg.com` without `www`. The :443 file also held the same vhost twice.
+
+Now every other address answers with a `301` to `https://www.volta-eg.com` plus the same path and query,
+which is also the canonical address in the pages (`SITE_URL` in `src/lib/seo.js`).
+
+The React Router fallback lives in the vhost, not in `.htaccess`, so the prerender rules go there too
+(rules in `.htaccess` would switch the vhost's rules off, see Step 1).
+
+### 5b. The vhost files
+
+Back up first, one copy per file:
 
 ```bash
-grep -ln 'volta-app/dist' /etc/httpd/conf.d/*.conf      # the file(s) to edit, often one for :80 and one for :443
-cp /etc/httpd/conf.d/<that file> /root/vhost-backup-$(date +%F).conf
-grep -n -B2 -A15 '<Directory "\?/var/www/volta-app/dist' /etc/httpd/conf.d/<that file>
+cp /etc/httpd/conf.d/volta-eg.com.conf        /root/vhost-backup-80.conf
+cp /etc/httpd/conf.d/volta-eg.com-le-ssl.conf /root/vhost-backup-ssl.conf
 ```
 
-### 5b. Add the rules
-
-Inside `<Directory /var/www/volta-app/dist>`, put these lines **after `RewriteEngine On` and before the
-existing fallback** (the `RewriteCond %{REQUEST_FILENAME} !-f` / `RewriteRule ... /index.html` lines, which
-stay as they are):
+`/etc/httpd/conf.d/volta-eg.com.conf`: plain http only redirects (Let's Encrypt's checks excepted):
 
 ```apache
-    # Prerendered pages (scripts/seo/build.mjs) ------------------------------------
-    # The files are only reachable under the page's own URL, never as /_seo/...
-    RewriteRule ^_seo(/|$) - [R=404,L]
+<VirtualHost *:80>
+    ServerName volta-eg.com
+    ServerAlias www.volta-eg.com
+    DocumentRoot /var/www/volta-app/dist
 
-    # Real files (assets, images, robots.txt, sitemap.xml) are served as they are.
-    RewriteCond %{REQUEST_FILENAME} -f
-    RewriteRule ^ - [L]
+    # Every http address moves for good to the one real address: https://www.volta-eg.com
+    # (except Let's Encrypt's renewal check)
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+    RewriteRule ^ https://www.volta-eg.com%{REQUEST_URI} [END,NE,R=301]
 
-    # The home page, then any page that has a prerendered copy.
-    RewriteCond %{DOCUMENT_ROOT}/_seo/index.html -f
-    RewriteRule ^$ /_seo/index.html [END]
-    RewriteCond %{DOCUMENT_ROOT}/_seo%{REQUEST_URI}.html -f
-    RewriteRule ^ /_seo%{REQUEST_URI}.html [END]
-    # -------------------------------------------------------------------------------
+    ErrorLog /var/log/httpd/volta-eg.com-error.log
+    CustomLog /var/log/httpd/volta-eg-access.log combined
+</VirtualHost>
 ```
 
-`[END]` stops the rewritten request from going through the rules again (so the `_seo` 404 rule never
-hits it). Every rule checks the file exists first, so with no `_seo/` folder (right after `vite build`, or
-if the script never ran) the site behaves exactly as before.
+`/etc/httpd/conf.d/volta-eg.com-le-ssl.conf`: `https://volta-eg.com` redirects, `https://www` serves the
+site:
 
-If the `<Directory>` block is inside each vhost rather than shared, edit both (:80 and :443). Then:
+```apache
+<IfModule mod_ssl.c>
+
+# https://volta-eg.com (without www) -> https://www.volta-eg.com
+<VirtualHost *:443>
+    ServerName volta-eg.com
+
+    RewriteEngine On
+    RewriteRule ^ https://www.volta-eg.com%{REQUEST_URI} [END,NE,R=301]
+
+    ErrorLog /var/log/httpd/volta-eg.com-error.log
+    CustomLog /var/log/httpd/volta-eg-access.log combined
+
+    Include /etc/letsencrypt/options-ssl-apache.conf
+    SSLCertificateFile /etc/letsencrypt/live/volta-eg.com-0001/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/volta-eg.com-0001/privkey.pem
+</VirtualHost>
+
+# The site: https://www.volta-eg.com
+<VirtualHost *:443>
+    ServerName www.volta-eg.com
+    DocumentRoot /var/www/volta-app/dist
+
+    <Directory /var/www/volta-app/dist>
+        Options -Indexes +FollowSymLinks
+        AllowOverride All
+        Require all granted
+
+        RewriteEngine On
+        RewriteBase /
+
+        # Prerendered pages (scripts/seo/build.mjs, docs/SERVER-RUNBOOK.md step 5)
+        RewriteRule ^_seo(/|$) - [R=404,L]
+
+        RewriteCond %{REQUEST_FILENAME} -f
+        RewriteRule ^ - [L]
+
+        RewriteCond %{DOCUMENT_ROOT}/_seo/index.html -f
+        RewriteRule ^$ /_seo/index.html [END]
+        RewriteCond %{DOCUMENT_ROOT}/_seo%{REQUEST_URI}.html -f
+        RewriteRule ^ /_seo%{REQUEST_URI}.html [END]
+
+        # React Router support
+        RewriteCond %{REQUEST_FILENAME} !-f
+        RewriteCond %{REQUEST_FILENAME} !-d
+        RewriteRule ^ index.html [L]
+    </Directory>
+
+    ErrorLog /var/log/httpd/volta-eg.com-error.log
+    CustomLog /var/log/httpd/volta-eg-access.log combined
+
+    Include /etc/letsencrypt/options-ssl-apache.conf
+    SSLCertificateFile /etc/letsencrypt/live/volta-eg.com-0001/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/volta-eg.com-0001/privkey.pem
+</VirtualHost>
+
+</IfModule>
+```
+
+How the site vhost's rules work, top to bottom:
+
+1. `/_seo/...` typed directly is a 404, so the prerendered files only exist under the page's own URL.
+2. Real files (assets, images, `robots.txt`, `sitemap.xml`) are served as they are.
+3. `/` and any page with a prerendered copy get that copy. `[END]` stops the rewritten request from going
+   through the rules again, so rule 1 never hits it.
+4. Everything else gets `index.html` (React Router).
+
+Every prerender rule checks that its file exists, so with no `_seo/` folder (right after `vite build`, or if
+the script never ran) the site behaves exactly as before. The certificate `volta-eg.com-0001` covers both
+`volta-eg.com` and `www.volta-eg.com`.
 
 ```bash
 apachectl configtest && systemctl reload httpd
@@ -381,12 +459,17 @@ apachectl configtest && systemctl reload httpd
 
 ### 5c. Build the pages
 
+This is also the normal frontend deploy from now on:
+
 ```bash
 cd /var/www/volta-app
-git pull
-npm ci
+git pull origin main
+npm ci                      # only needed when package-lock.json changed
 npx vite build && node scripts/seo/build.mjs
 ```
+
+Node must be 20.10+ (or 18.20+): `vite.config.js` imports JSON with `with { type: 'json' }`. The server
+runs `/usr/bin/node`.
 
 The script prints how many pages and sitemap URLs it wrote. If the API cannot be read it writes nothing
 and exits non-zero; the site still works, just without the prerendered copies.
@@ -408,6 +491,11 @@ sudo cp /var/www/volta-app/scripts/volta-seo.cron /etc/cron.d/volta-seo
 ```bash
 UA="facebookexternalhit/1.1"
 
+# 0. every other address is a 301 to https://www.volta-eg.com, keeping the path and query
+curl -sI http://volta-eg.com/about-us        | grep -iE '^HTTP|^location'
+curl -sI http://www.volta-eg.com/            | grep -iE '^HTTP|^location'
+curl -sI "https://volta-eg.com/products?x=1" | grep -iE '^HTTP|^location'
+
 # 1. each page has its own title (not the home page title)
 curl -sS -A "$UA" https://www.volta-eg.com/products | grep -o '<title>[^<]*'
 curl -sS -A "$UA" https://www.volta-eg.com/blog     | grep -o '<title>[^<]*'
@@ -425,8 +513,9 @@ curl -sS -o /dev/null -w "cart=%{http_code}\n"    https://www.volta-eg.com/cart
 curl -sS -o /dev/null -w "_seo=%{http_code}\n"    https://www.volta-eg.com/_seo/index.html
 ```
 
-**Pass criteria:** 1 and 2 show the page's own texts; 3 shows the same canonical as 2; 4 prints `200`,
-`200`, `404`. Then paste a product URL into the
+**Pass criteria:** 0 shows `301` and a `location` on `https://www.volta-eg.com/...`; 1 and 2 show the
+page's own texts; 3 shows the same canonical as 2; 4 prints `200`, `200`, `404`. (`grep -c seo-fallback`
+on a page prints `2`: one in a comment of the HTML, one the content itself.) Then paste a product URL into the
 [Rich Results Test](https://search.google.com/test/rich-results) (expect *Product* and *Breadcrumbs*) and
 into Facebook's [Sharing Debugger](https://developers.facebook.com/tools/debug/) (expect the product
 image and name), and submit `https://www.volta-eg.com/sitemap.xml` in Google Search Console.
@@ -434,12 +523,60 @@ image and name), and submit `https://www.volta-eg.com/sitemap.xml` in Google Sea
 ### 5f. Rollback
 
 ```bash
-cp /root/vhost-backup-*.conf /etc/httpd/conf.d/<that file> && systemctl reload httpd
+cp /root/vhost-backup-80.conf  /etc/httpd/conf.d/volta-eg.com.conf
+cp /root/vhost-backup-ssl.conf /etc/httpd/conf.d/volta-eg.com-le-ssl.conf
+systemctl reload httpd
 rm -f /etc/cron.d/volta-seo
 ```
 
-Or, without touching Apache: `rm -rf /var/www/volta-app/dist/_seo` (every rule checks the file exists, so
-the site goes straight back to plain `index.html`; remove the cron too or it comes back within the hour).
+That also brings back the four addresses without redirects. To drop only the prerendered pages and keep
+the redirects: `rm -rf /var/www/volta-app/dist/_seo /etc/cron.d/volta-seo` (every rule checks the file
+exists, so the site goes straight back to plain `index.html`).
+
+---
+
+## Step 6 — HTTPS certificates renew themselves
+
+**Applied on 2026-12-08.** Nothing was renewing the certificates: `certbot-renew.timer` was **masked**
+(switched off for good), so they would have expired on 2027-01-09 and the site, API and admin would have
+stopped working over https.
+
+What was done:
+
+- An old, broken certificate named `volta-eg.com` was deleted. It covered `mail.` and `autoconfig.` too, used
+  a webroot from an earlier hosting (`/home/volta-eg/public_html`) and failed every renewal; nothing in
+  `/etc` or `/usr/local` pointed at it. A backup of all certificates is in
+  `/root/letsencrypt-backup-<date>.tgz`.
+- The timer was unmasked and enabled; it checks twice a day and renews 30 days before expiry.
+- A deploy hook reloads Apache after a renewal, so the new certificate is used straight away.
+
+```bash
+systemctl unmask certbot-renew.timer
+systemctl enable --now certbot-renew.timer
+
+mkdir -p /etc/letsencrypt/renewal-hooks/deploy
+printf '#!/bin/sh\nsystemctl reload httpd\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-httpd.sh
+chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-httpd.sh
+```
+
+Certificates in use:
+
+| Name | Domains | Used by |
+|---|---|---|
+| `volta-eg.com-0001` | volta-eg.com, www.volta-eg.com | the storefront vhosts (Step 5) |
+| `api.volta-eg.com` | api.volta-eg.com | the API |
+| `admin.volta-eg.com` | volta-eg.com, admin, api, www | the admin vhost (`grep -rl "live/admin.volta-eg.com" /etc/httpd` to confirm) |
+
+**Check any time:**
+
+```bash
+systemctl list-timers | grep -i certbot     # must show certbot-renew.timer with a NEXT time
+certbot certificates                         # expiry dates, no "invalid" section
+certbot renew --dry-run                      # must end with "all simulated renewals succeeded"
+```
+
+**Do not mask the timer again.** If renewals ever need to stop for a while, use
+`systemctl stop certbot-renew.timer` and start it again afterwards.
 
 ---
 
@@ -451,7 +588,8 @@ the site goes straight back to plain `index.html`; remove the cron too or it com
 | 2 | restore `/root/laravel-htaccess-backup-*`, then `find .../uploads -name '*.png.webp' -delete` |
 | 3 | `rm -rf dist && cp -a /root/dist-backup-* /var/www/volta-app/dist` |
 | 4 | `rm /etc/cron.d/volta-image-optimizer` |
-| 5 | restore `/root/vhost-backup-*.conf` and reload, `rm /etc/cron.d/volta-seo` (or just `rm -rf dist/_seo` + the cron) |
+| 5 | restore `/root/vhost-backup-80.conf` and `-ssl.conf` and reload, `rm /etc/cron.d/volta-seo` (or only `rm -rf dist/_seo` + the cron, keeping the redirects) |
+| 6 | not meant to be undone; the old certificate is in `/root/letsencrypt-backup-<date>.tgz` |
 
 ---
 
