@@ -29,6 +29,7 @@ import { fileURLToPath } from 'node:url';
 
 import { pickTranslation } from '../../src/lib/translations.js';
 import { escapeHtml, richTextToHtml } from '../../src/lib/richText.js';
+import { contactInfo } from '../../src/lib/contact.js';
 import {
     BRAND,
     DEFAULT_IMAGE,
@@ -176,7 +177,8 @@ function productListHtml(products) {
         .join('')}</ul>`;
 }
 
-function layout(main, { categories }) {
+function layout(main, { categories, settings }) {
+    const contact = contactInfo(settings);
     const nav = [
         link('/', t('header.home')),
         link('/products', t('header.products')),
@@ -189,7 +191,7 @@ function layout(main, { categories }) {
     return `<div class="seo-fallback">
 <header><a href="/">${escapeHtml(BRAND.ar)}</a><nav><ul>${nav.map((item) => `<li>${item}</li>`).join('')}</ul></nav></header>
 <main>${main}</main>
-<footer><p>${escapeHtml(t('seo.default_description'))}</p><p><a href="tel:+201222245464">01222245464</a></p></footer>
+<footer><p>${escapeHtml(t('seo.default_description'))}</p><p>${link(contact.phoneHref, contact.phone)} - ${link(contact.whatsappHref, t('footer.contact_us'))} - ${link(contact.emailHref, contact.email)}</p></footer>
 </div>`;
 }
 
@@ -382,7 +384,7 @@ function renderPage(shell, page, { settings, categories }) {
     });
 
     return replaceHeadBlock(shell, head)
-        .replace(ROOT_ELEMENT, () => `<div id="root">${layout(page.main, { categories })}</div>`);
+        .replace(ROOT_ELEMENT, () => `<div id="root">${layout(page.main, { categories, settings })}</div>`);
 }
 
 async function main() {

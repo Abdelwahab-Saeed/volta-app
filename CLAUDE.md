@@ -28,6 +28,10 @@ The API is the separate `volta-back` repo; its `docs/offers-and-money.md` explai
   savings/free, red only for problems. Offers without an image use `OfferPlaceholder`.
 - Layout must work in RTL and LTR: use `start`/`end`/`ms`/`me` utilities and `rtl:`/`ltr:` variants, not left/right.
 - Every user-facing string goes through `t()` with keys in both `ar.json` and `en.json`.
+- **Contact details (hotline, WhatsApp, email) are admin settings**: read them with `useContact()` (or
+  `contactInfo(settings)` from `src/lib/contact.js` outside React), which gives display text and `tel:` /
+  `wa.me` / `mailto:` links. Never write a number or the email in code or in locale texts; texts take it as a
+  `{{phone}}` value.
 - **SEO** (`src/lib/seo.js` is the single source, shared by the app, `vite.config.js` and `scripts/seo/build.mjs`):
   - Every page sets its tags with `useSeo` (title, description, canonical, JSON-LD) or `<PageSeo>` for fixed texts;
     pages with no search value (cart, checkout, account, auth, search) pass `noindex`.

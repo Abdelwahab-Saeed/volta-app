@@ -478,7 +478,7 @@
         "our_clients_text": "We are proud to serve a wide range of clients including individuals, companies, factories, electrical supply stores, and electrical appliance showrooms. We always strive to build long-term relationships based on trust and credibility.",
         "contact_us_title": "Contact Us",
         "contact_us_text": "We are here to help you choose the most suitable electrical solution for your needs. Do not hesitate to contact us for technical consultation or a customized quotation.",
-        "hotline": "Hotline: 01222245464",
+        "hotline": "Hotline: {{phone}}",
         "address": "Address: Villa 869, Ground Floor – Third District (Consultants District) – New Beni Suef City – Beni Suef Governorate – Egypt"
     },
     "vision_page": {
@@ -636,7 +636,7 @@
         ],
         "contact_us_title": "Contact Us",
         "contact_us_text": "We are here to help you choose the most suitable electrical solution for your needs. Do not hesitate to contact us:",
-        "hotline": "Hotline: 01222245464",
+        "hotline": "Hotline: {{phone}}",
         "address": "Address: Villa 869, Ground Floor – Third District (Consultants District) – New Beni Suef City – Beni Suef Governorate – Egypt"
     },
     "a11y": {

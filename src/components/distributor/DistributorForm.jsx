@@ -8,8 +8,8 @@ import { GOVERNORATES } from '@/lib/governorates';
 import { createDistributorRequest } from '@/api/distributors.api';
 import { WhatsAppIcon } from '@/components/icons/BrandIcons';
 import { cn } from '@/lib/utils';
+import { useContact } from '@/hooks/useContact';
 
-const WHATSAPP_URL = 'https://wa.me/+201025021518';
 const NOTES_MAX = 1000;
 const FIELD_ORDER = ['name', 'phone', 'governorate', 'center', 'area', 'has_commercial_register', 'has_shop', 'notes'];
 
@@ -102,6 +102,7 @@ function YesNo({ name, legend, register, error }) {
 /** "Become a Volta distributor" form: validates on blur, lists problems at the top after a failed submit. */
 export default function DistributorForm() {
   const { t, i18n } = useTranslation();
+  const contact = useContact();
   const ar = i18n.language?.startsWith('ar');
   const [submitted, setSubmitted] = useState(null);
   const summaryRef = useRef(null);
@@ -164,7 +165,7 @@ export default function DistributorForm() {
         </p>
         <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <a
-            href={WHATSAPP_URL}
+            href={contact.whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-bold text-white transition-colors hover:bg-primary/90"

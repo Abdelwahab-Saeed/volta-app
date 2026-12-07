@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import WhiteLogo from '../../assets/Logo-04 2.png';
 import { Facebook, Mail, MapPin, Instagram, Twitter, Youtube } from 'lucide-react';
@@ -7,16 +7,14 @@ import { TikTokIcon } from '@/components/icons/BrandIcons';
 import { useTranslation } from 'react-i18next';
 import SafeImage from '../common/SafeImage';
 import { useLocalize } from '@/lib/localize';
+import { useContact } from '@/hooks/useContact';
 
 export default function Footer() {
   const { t } = useTranslation();
   const tr = useLocalize();
   const settings = useSettingsStore((state) => state.settings);
-  const fetchSettings = useSettingsStore((state) => state.fetchSettings);
-
-  useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
+  // Also loads the settings (social links and address below come from the same request).
+  const contact = useContact();
 
   return (
     <footer className="text-white">
@@ -126,7 +124,7 @@ export default function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <a href="https://wa.me/+201111126804" target="_blank" rel="noreferrer" className="hover:underline hover:text-secondary-on-dark transition-colors text-sm md:text-base">
+                  <a href={contact.whatsappHref} target="_blank" rel="noreferrer" className="hover:underline hover:text-secondary-on-dark transition-colors text-sm md:text-base">
                     {t('footer.contact_us')}
                   </a>
                 </li>
@@ -141,19 +139,19 @@ export default function Footer() {
                 <li>{t('footer.have_questions')}</li>
                 <li className="!mt-2">
                   <a
-                    href="tel:+201222245464"
+                    href={contact.phoneHref}
                     className="hover:text-secondary-on-dark transition-colors text-xl font-bold block"
                   >
-                    01222245464
+                    <span dir="ltr">{contact.phone}</span>
                   </a>
                 </li>
                 <li>
                   <a
-                    href="mailto:info@volta-eg.com"
+                    href={contact.emailHref}
                     className="hover:text-secondary-on-dark transition-colors flex items-center justify-center sm:justify-start gap-2"
                   >
                     <Mail size="20" />
-                    info@volta-eg.com
+                    <span dir="ltr">{contact.email}</span>
                   </a>
                 </li>
                 <li className="flex items-center justify-center sm:justify-start gap-2 text-center sm:text-start">

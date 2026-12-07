@@ -2,9 +2,11 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck, Database, Eye, Share2, Lock, UserCheck, PhoneCall } from 'lucide-react';
 import useSeo from '@/hooks/useSeo';
+import { useContact } from '@/hooks/useContact';
 
 const PrivacyPolicy = () => {
     const { t } = useTranslation();
+    const contact = useContact();
   useSeo({
     title: t('privacy_policy.title'),
     description: t('seo.default_description'),
@@ -122,7 +124,7 @@ const PrivacyPolicy = () => {
                         <div className="space-y-4 text-lg">
                             <div className="flex items-center gap-3 text-primary font-semibold">
                                 <PhoneCall className="text-secondary" size={24} />
-                                <span>{t('privacy_policy.hotline')}</span>
+                                <span>{t('privacy_policy.hotline', { phone: contact.phone })}</span>
                             </div>
                             <div className="flex items-start gap-3 text-gray-700">
                                 <div className="mt-1">
