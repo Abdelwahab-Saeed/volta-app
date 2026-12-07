@@ -90,7 +90,7 @@
             "title": "Protecting your appliances from power fluctuations",
             "text": "Volta Stabilizers & Power Solutions specialises in voltage stabilizers and complete electrical solutions in the Egyptian market, with devices in every capacity for homes, businesses and industry.",
             "point_volta": "Exclusive agent of STABILIZER VOLTA voltage stabilizers and transformers",
-            "point_voltafay": "Exclusive agent of VOLTAFAY electrical protection devices",
+            "point_voltafay": "Exclusive agent of VOLTAFY electrical protection devices",
             "point_support": "Technical advice to pick the right solution, plus specialised maintenance and support",
             "more": "More about us",
             "shop": "Shop products",
@@ -210,7 +210,8 @@
         "video_title": "Product video",
         "video_subtitle": "See it in action before you buy",
         "play_video": "Play the video of {{name}}",
-        "video_iframe_title": "Video of {{name}}"
+        "video_iframe_title": "Video of {{name}}",
+        "breadcrumb": "Breadcrumb"
     },
     "checkout": {
         "shipping_info": "Shipping Information",
@@ -449,7 +450,7 @@
     "about_us": {
         "title": "About Us",
         "subtitle": "Volta Stabilizer & Electrical Solutions",
-        "description": "Volta Stabilizer & Electrical Solutions is a leading company providing integrated and innovative electrical solutions with extensive experience in the field. Volta is a limited liability company and an extension of Al-Handasia for Electrical Protection, which was established in 2011. Volta is the exclusive agent of the STABILIZER VOLTA brand, offering some of the best voltage stabilizers and transformers in Egypt. It is also the exclusive agent of the VOLTAFAY brand, which provides a wide range of electrical protection devices and related products that have proven their efficiency over years in the Egyptian market.",
+        "description": "Volta Stabilizer & Electrical Solutions is a leading company providing integrated and innovative electrical solutions with extensive experience in the field. Volta is a limited liability company and an extension of Al-Handasia for Electrical Protection, which was established in 2011. Volta is the exclusive agent of the STABILIZER VOLTA brand, offering some of the best voltage stabilizers and transformers in Egypt. It is also the exclusive agent of the VOLTAFY brand, which provides a wide range of electrical protection devices and related products that have proven their efficiency over years in the Egyptian market.",
         "vision_title": "Our Vision",
         "vision_text": "To be one of the leading companies in voltage stabilization systems and energy solutions in Egypt through continuous innovation and commitment to the highest quality standards.",
         "mission_title": "Our Mission",
@@ -496,7 +497,9 @@
         "no_posts": "No posts available",
         "read_more": "Read More",
         "back_to_blog": "Back to Blog",
-        "post_not_found": "Post not found"
+        "post_not_found": "Post not found",
+        "published_on": "Published {{date}}",
+        "more_posts": "More articles"
     },
     "return_policy": {
         "title": "Return & Refund Policy",
@@ -660,12 +663,16 @@
     },
     "seo": {
         "home_title": "Volta | Voltage Stabilizers & Electrical Solutions in Egypt",
-        "home_description": "Volta Stabilizer & Electrical Solutions - voltage stabilizers, transformers and electrical protection devices in Egypt. Exclusive agent for STABILIZER VOLTA and VOLTAFAY.",
+        "home_description": "Volta Stabilizer & Electrical Solutions - voltage stabilizers, transformers and electrical protection devices in Egypt. Exclusive agent for STABILIZER VOLTA and VOLTAFY.",
         "products_description": "Browse Volta voltage stabilizers, transformers, inverters and electrical protection devices. Nationwide delivery across Egypt.",
-        "about_description": "Volta Stabilizer & Electrical Solutions is an extension of Al-Handasia for Electrical Protection, founded in 2011, and the exclusive agent for STABILIZER VOLTA and VOLTAFAY in Egypt.",
+        "about_description": "Volta Stabilizer & Electrical Solutions is an extension of Al-Handasia for Electrical Protection, founded in 2011, and the exclusive agent for STABILIZER VOLTA and VOLTAFY in Egypt.",
         "vision_description": "Our vision and mission: leading voltage stabilization systems and energy solutions in Egypt through continuous innovation and the highest quality standards.",
         "blog_description": "News, guides and articles from Volta on electrical protection and voltage stabilization.",
-        "default_description": "Volta Stabilizer & Electrical Solutions - voltage stabilizers and integrated electrical solutions in Egypt."
+        "default_description": "Volta Stabilizer & Electrical Solutions - voltage stabilizers and integrated electrical solutions in Egypt.",
+        "category_description": "Shop {{name}} from Volta: browse the products, their specifications and prices, with delivery across Egypt.",
+        "checkout_title": "Checkout",
+        "search_title": "Search results",
+        "home_heading": "Volta: voltage stabilizers and electrical protection devices in Egypt"
     },
     "distributor": {
         "nav_link": "Become a distributor",

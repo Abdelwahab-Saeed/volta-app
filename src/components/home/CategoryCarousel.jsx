@@ -8,6 +8,7 @@ import SafeImage from '../common/SafeImage';
 import SectionHeading from './SectionHeading';
 import { isRTL } from '@/i18n';
 import { useLocalize } from '@/lib/localize';
+import { categoryPath } from '@/lib/seo';
 import usePrefersReducedMotion from '@/hooks/usePrefersReducedMotion';
 
 function NavButton({ onClick, disabled, label, children }) {
@@ -117,7 +118,7 @@ export default function CategoryCarousel({ categories, loading = false }) {
                 </div>
               ) : (
                 <Link
-                  to={`/products?category=${category.id}`}
+                  to={categoryPath(category)}
                   className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
                 >
                   <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-slate-100 bg-gradient-to-b from-slate-50 to-slate-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-secondary/30 group-hover:shadow-[0_18px_40px_-20px_rgba(30,39,73,0.45)]">

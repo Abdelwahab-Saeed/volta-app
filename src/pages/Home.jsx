@@ -48,6 +48,8 @@ export default function Home() {
 
   return (
     <div className="overflow-x-clip">
+      {/* The page's main heading for search engines and screen readers; the banner is the visual one. */}
+      <h1 className="sr-only">{t('seo.home_heading')}</h1>
       <div className={CONTAINER}>
         <HomeCarousel banners={banners} loading={bannersLoading} />
         <FeaturesSection overlap={hasBanner} />

@@ -185,3 +185,10 @@
     animation: none;
   }
 }
+
+/* Prerendered pages (scripts/seo) carry a plain copy of the page inside #root for crawlers that do not
+   run JavaScript. Visitors never see it: the bootstrap script in index.html adds the "js" class before
+   the first paint, this stylesheet is linked in <head>, and React replaces the copy when it mounts. */
+html.js .seo-fallback {
+  display: none;
+}

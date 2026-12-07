@@ -2,21 +2,38 @@ import ProductCard from '@/components/ProductCard';
 import { ChevronDown, LayoutGrid, Search, Square, StretchHorizontal, Loader2 } from 'lucide-react';
 import { SortDropdown } from '@/components/ui/SortDropdown';
 import { useState, useEffect } from 'react';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Check } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import WideProductCard from '@/components/WideProductCard';
 import { useCategoryStore } from '@/stores/useCategoryStore';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import useDebounce from '@/hooks/useDebounce';
 import { useProductStore } from '@/stores/useProductStore';
 import useSeo from '@/hooks/useSeo';
 import { useTranslation } from 'react-i18next';
 import { useLocalize } from '@/lib/localize';
+import RichText from '@/components/common/RichText';
+import {
+  breadcrumbJsonLd,
+  categoryPath,
+  collectionJsonLd,
+  idFromParam,
+  jsonLdGraph,
+  recordSeo,
+} from '@/lib/seo';
 
+/**
+ * All products (/products) and one category (/category/12-automatic-stabilizers). Categories are real
+ * pages with their own URL, title, description and structured data; the sidebar links to them.
+ */
 export default function Products() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lng = i18n.language === 'en' ? 'en' : 'ar';
   const tr = useLocalize();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const { categoryId: categoryParam } = useParams();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [sort, setSort] = useState('price_asc');
 
   // priceRange follows the thumbs live so the labels update while dragging.
@@ -31,22 +48,61 @@ export default function Products() {
   // Store
   const { products, pagination, loading, error, fetchProducts } = useProductStore();
   const categories = useCategoryStore((state) => state.categories);
+  const categoriesLoading = useCategoryStore((state) => state.loading);
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
 
   // Local state for page to control fetch
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Derive selectedCategory from URL
-  const categoryIdFromUrl = searchParams.get('category');
-  const selectedCategory = categories.find(c => c.id.toString() === categoryIdFromUrl) || null;
+  // /category/12-slug, or the old /products?category=12 (redirected below).
+  const legacyCategoryId = idFromParam(searchParams.get('category'));
+  const categoryIdFromUrl = categoryParam !== undefined ? idFromParam(categoryParam) : null;
+  const isCategoryPage = categoryParam !== undefined;
+  const selectedCategory = categories.find(c => String(c.id) === categoryIdFromUrl) || null;
+  const categoryMissing = isCategoryPage && !categoriesLoading && !selectedCategory;
 
-  // Category views are distinct listings and self-canonicalise, matching the
-  // ?category= URLs in sitemap.xml. Without the override they would all
-  // canonicalise to /products and collapse into one indexed page.
+  // A category with an outdated or missing slug in its URL moves to the canonical one.
+  const canonicalPath = isCategoryPage ? (selectedCategory ? categoryPath(selectedCategory) : null) : '/products';
+  useEffect(() => {
+    if (isCategoryPage && canonicalPath && pathname !== canonicalPath) {
+      navigate(canonicalPath, { replace: true, state: { canonicalRedirect: true } });
+    }
+  }, [isCategoryPage, canonicalPath, pathname, navigate]);
+
+  // Back to the first page whenever the category changes (adjusted while rendering, not in an effect,
+  // so the old page number is never fetched for the new category).
+  const [pageCategory, setPageCategory] = useState(categoryIdFromUrl);
+  if (pageCategory !== categoryIdFromUrl) {
+    setPageCategory(categoryIdFromUrl);
+    setCurrentPage(1);
+  }
+
+  const categoryName = tr(selectedCategory, 'name');
+  const categoryDescription = tr(selectedCategory, 'description');
+  const categorySeo = selectedCategory ? recordSeo(selectedCategory, lng) : null;
+  const heading = categoryName || t('products_page.all_products');
   useSeo({
-    title: tr(selectedCategory, 'name') || t('products_page.all_products'),
-    description: t('seo.products_description'),
-    canonical: categoryIdFromUrl ? `/products?category=${categoryIdFromUrl}` : '/products',
+    // Wait for the category list, so a category page never shows the "all products" tags for a moment.
+    ready: !isCategoryPage || !categoriesLoading,
+    title: categorySeo?.title || (categoryMissing ? t('products_page.no_products') : t('products_page.all_products')),
+    description: categorySeo
+      ? (categorySeo.description || t('seo.category_description', { name: categoryName }))
+      : t('seo.products_description'),
+    canonical: canonicalPath ?? undefined,
+    noindex: categoryMissing,
+    jsonLd: categoryMissing ? null : jsonLdGraph([
+      collectionJsonLd({
+        name: heading,
+        description: categorySeo?.description,
+        path: canonicalPath ?? '/products',
+        products: loading ? [] : products,
+      }),
+      breadcrumbJsonLd([
+        { name: t('header.home'), path: '/' },
+        { name: t('header.products'), path: '/products' },
+        ...(selectedCategory ? [{ name: categoryName, path: canonicalPath }] : []),
+      ]),
+    ]),
   });
 
   // Served from the shared store: Header has almost always fetched these
@@ -56,7 +112,9 @@ export default function Products() {
   }, [fetchCategories]);
 
   // Fetch products when filters change (including category from URL)
+  const redirectingFromLegacyUrl = Boolean(legacyCategoryId) && !isCategoryPage;
   useEffect(() => {
+    if (redirectingFromLegacyUrl) return;
     const params = {
       page: currentPage,
       limit: 12,
@@ -74,38 +132,42 @@ export default function Products() {
     }
 
     fetchProducts(params);
-  }, [currentPage, categoryIdFromUrl, sort, appliedPriceRange, debouncedSearch, fetchProducts]);
-
-
-  const handleCategoryChange = (category) => {
-    setSearchParams(params => {
-      if (params.get('category') === category.id.toString()) {
-        params.delete('category');
-      } else {
-        params.set('category', category.id);
-      }
-      return params;
-    });
-    setCurrentPage(1);
-  };
+  }, [redirectingFromLegacyUrl, currentPage, categoryIdFromUrl, sort, appliedPriceRange, debouncedSearch, fetchProducts]);
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // The old category URLs (/products?category=12) are still linked from outside; they move to the
+  // category page, which then settles on its canonical URL.
+  if (redirectingFromLegacyUrl) {
+    return <Navigate to={`/category/${legacyCategoryId}`} replace state={{ canonicalRedirect: true }} />;
+  }
+
   return (
     <>
       <div className="bg-light-background px-4 md:px-10 lg:px-40 py-8">
         <div>
           <h1 className="text-3xl md:text-4xl font-bold text-primary mb-4">
-            {tr(selectedCategory, 'name') || t('products_page.all_products')}
+            {heading}
           </h1>
-          <div className="flex gap-2 items-center text-primary text-sm md:text-base">
+          <nav aria-label={t('product.breadcrumb')} className="flex gap-2 items-center text-primary text-sm md:text-base">
             <Link to="/" className="hover:underline">{t('header.home')}</Link>
-            <Square fill='true' size={8} />
-            <span> {t('products_page.all_products')} </span>
-          </div>
+            <Square fill='true' size={8} aria-hidden="true" />
+            {selectedCategory ? (
+              <>
+                <Link to="/products" className="hover:underline">{t('products_page.all_products')}</Link>
+                <Square fill='true' size={8} aria-hidden="true" />
+                <span aria-current="page">{categoryName}</span>
+              </>
+            ) : (
+              <span aria-current="page">{t('products_page.all_products')}</span>
+            )}
+          </nav>
+          {categoryDescription && (
+            <RichText text={categoryDescription} className="mt-5 max-w-3xl text-slate-700 leading-relaxed" />
+          )}
         </div>
       </div>
       <div className="flex flex-col lg:flex-row justify-center px-4 md:px-10 lg:px-20 py-12 gap-8">
@@ -131,26 +193,38 @@ export default function Products() {
               <h3 className="text-lg md:text-xl font-bold text-primary border-b-2 pb-4 mb-4">
                 {t('products_page.categories')}
               </h3>
-              <div className="space-y-1">
-                {categories.map((category) => (
-                  <label
-                    key={category.id}
-                    className="flex items-center justify-between py-2 px-2 rounded-lg cursor-pointer transition-all hover:bg-slate-50"
-                  >
-                    <span className={`text-base md:text-lg font-medium transition-colors ${selectedCategory?.id === category.id
-                      ? 'text-primary text-lg md:text-xl'
-                      : 'text-slate-700'
-                      }`}>
-                      {tr(category, 'name')}
-                    </span>
-                    <Checkbox
-                      checked={selectedCategory?.id === category.id}
-                      onCheckedChange={() => handleCategoryChange(category)}
-                      className="data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600 border-2 border-slate-300 rounded h-5 w-5"
-                    />
-                  </label>
-                ))}
-              </div>
+              {/* Real links, so search engines can reach every category page. Picking the selected
+                  category again goes back to all products, like unticking a filter. */}
+              <ul className="space-y-1">
+                {categories.map((category) => {
+                  const selected = selectedCategory?.id === category.id;
+                  return (
+                    <li key={category.id}>
+                      <Link
+                        to={selected ? '/products' : categoryPath(category)}
+                        aria-current={selected ? 'page' : undefined}
+                        className="flex items-center justify-between gap-3 py-2 px-2 rounded-lg transition-all hover:bg-slate-50"
+                      >
+                        <span className={`text-base md:text-lg font-medium transition-colors ${selected
+                          ? 'text-primary text-lg md:text-xl'
+                          : 'text-slate-700'
+                          }`}>
+                          {tr(category, 'name')}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors ${selected
+                            ? 'bg-secondary border-secondary text-white'
+                            : 'border-slate-300'
+                            }`}
+                        >
+                          {selected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
 
             {/* Price Range Section */}
@@ -182,7 +256,7 @@ export default function Products() {
         {/* Main Content */}
         <div className="w-full lg:w-9/12">
           <h2 className="text-2xl md:text-3xl mb-4 font-bold text-slate-800">
-            {tr(selectedCategory, 'name') || t('products_page.all_products')}
+            {heading}
           </h2>
           <hr className="border-slate-200 mb-4" />
 

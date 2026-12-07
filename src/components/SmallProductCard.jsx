@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { productPath } from '@/lib/seo';
 import { Card, CardContent } from './ui/card';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart, Loader2, Check, Heart, ArrowLeftRight } from 'lucide-react';
@@ -47,7 +48,7 @@ export default function SmallProductCard({ product }) {
     }
     try {
       await toggleWishlist(product);
-    } catch (error) {
+    } catch {
       // Handled in store
     }
   };
@@ -65,7 +66,7 @@ export default function SmallProductCard({ product }) {
       } else {
         await addToComparison(product);
       }
-    } catch (error) {
+    } catch {
       // Errors handled in store
     }
   };
@@ -109,7 +110,7 @@ export default function SmallProductCard({ product }) {
               <ArrowLeftRight size={14} />
             </button>
           </div>
-          <Link to={`/product/${product.id}`}>
+          <Link to={productPath(product)}>
             <SafeImage
               src={`${import.meta.env.VITE_IMAGES_URL}/${product.image}`}
               alt={tr(product, 'name')}
@@ -119,7 +120,7 @@ export default function SmallProductCard({ product }) {
         </div>
         {/* The carousel forces dir="ltr", so the name takes the page direction back. min-h keeps two lines reserved. */}
         <h3 dir={i18n.dir()} className="text-sm font-medium mb-2 min-h-10 text-start">
-          <Link to={`/product/${product.id}`} className="hover:text-secondary transition-colors">
+          <Link to={productPath(product)} className="hover:text-secondary transition-colors">
             {shownName}
           </Link>
           {isLongName && (

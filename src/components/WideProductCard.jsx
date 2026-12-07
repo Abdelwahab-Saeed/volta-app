@@ -1,4 +1,5 @@
 import React from 'react';
+import { productPath } from '@/lib/seo';
 import { Card, CardContent } from './ui/card';
 import { ShoppingCart } from 'lucide-react';
 import { Button } from './ui/button';
@@ -44,7 +45,7 @@ export default function WideProductCard({ product }) {
     }
     try {
       await toggleWishlist(product);
-    } catch (error) {
+    } catch {
       // Handled in store
     }
   };
@@ -62,7 +63,7 @@ export default function WideProductCard({ product }) {
       } else {
         await addToComparison(product);
       }
-    } catch (error) {
+    } catch {
       // Errors are handled in store
     }
   };
@@ -88,7 +89,7 @@ export default function WideProductCard({ product }) {
         <div className="flex flex-col sm:flex-row">
           {/* Image Section - Left Side */}
           <div className="p-4 sm:p-8 border-b sm:border-b-0 sm:border-l border-slate-200 flex items-center justify-center bg-white">
-            <Link to={`/product/${product.id}`}>
+            <Link to={productPath(product)}>
               <SafeImage
                 src={`${import.meta.env.VITE_IMAGES_URL}/${product.image}`}
                 alt={tr(product, 'name')}
@@ -101,7 +102,7 @@ export default function WideProductCard({ product }) {
             {/* Product Title */}
             <div>
               <div className="flex justify-between items-start mb-2">
-                <Link to={`/product/${product.id}`}>
+                <Link to={productPath(product)}>
                   <h3 className="text-xl sm:text-2xl font-bold text-primary hover:text-secondary transition-colors">
                     {tr(product, 'name')} {hasDiscount && (
                       <span className="bg-secondary text-white px-2 rounded-md text-sm shadow-md mr-2">
