@@ -18,4 +18,12 @@ Disallow: /register
 Disallow: /forgot-password
 Disallow: /reset-password
 
+# Search results are endless near-duplicate listings (Google asks sites not to
+# let them be crawled); the category pages cover the same products.
+Disallow: /search
+
+# The prerendered copies of pages (scripts/seo/build.mjs). Apache serves them
+# under each page's real URL; the files themselves must not be a second URL.
+Disallow: /_seo/
+
 Sitemap: https://www.volta-eg.com/sitemap.xml

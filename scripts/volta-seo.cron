@@ -1,0 +1,9 @@
+# Rebuild sitemap.xml and the prerendered pages (dist/_seo) from the live API, so products, categories
+# and articles added in the admin reach Google and link previews within the hour.
+# Install with:  sudo cp volta-seo.cron /etc/cron.d/volta-seo
+# Check the node path first (`command -v node`) and change /usr/bin/node below if it differs.
+#
+# Safe to run any time: if the API cannot be read the script changes nothing and exits non-zero, and the
+# new pages are swapped in only once they are all written.
+
+17 * * * * root cd /var/www/volta-app && /usr/bin/node scripts/seo/build.mjs >> /var/log/volta-seo.log 2>&1

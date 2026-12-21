@@ -4,13 +4,12 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 
 import en from './locales/en.json';
 import ar from './locales/ar.json';
+import { LANGUAGES, baseLanguage } from './lib/translations';
 
-export const SUPPORTED_LANGUAGES = ['ar', 'en'];
+export { baseLanguage };
+export const SUPPORTED_LANGUAGES = LANGUAGES;
+export const DEFAULT_LANGUAGE = 'ar';
 const RTL_LANGUAGES = ['ar', 'he', 'fa', 'ur'];
-
-/** Strip any region suffix: "ar-EG" -> "ar". */
-export const baseLanguage = (lng) =>
-    String(lng || '').split('-')[0].toLowerCase();
 
 export const isRTL = (lng) => RTL_LANGUAGES.includes(baseLanguage(lng));
 
@@ -22,11 +21,13 @@ i18n
             en: { translation: en },
             ar: { translation: ar },
         },
-        fallbackLng: 'en',
-        // Browsers report regional tags - an Egyptian visitor sends "ar-EG",
-        // not "ar". Without these three options i18n.language stayed "ar-EG",
-        // and every `language === 'ar'` check in the app silently evaluated
-        // false, flipping Arabic users to LTR.
+        // Arabic unless the visitor picked English with the language switcher (remembered in
+        // localStorage). The browser's language is deliberately not consulted: crawlers - Googlebot,
+        // Facebook and WhatsApp link previews - run with an English browser and no storage, so detecting
+        // it served them, and everyone on an English phone, the English site of an Arabic store.
+        // Keep in sync with the bootstrap script in index.html.
+        fallbackLng: DEFAULT_LANGUAGE,
+        // Values saved as "ar-EG" by older versions still resolve to "ar".
         supportedLngs: SUPPORTED_LANGUAGES,
         load: 'languageOnly',
         nonExplicitSupportedLngs: true,
@@ -34,14 +35,14 @@ i18n
             escapeValue: false,
         },
         detection: {
-            order: ['localStorage', 'navigator'],
+            order: ['localStorage'],
             caches: ['localStorage'],
         },
     });
 
 // Centralized Direction Handling
 const applyDirection = (lng) => {
-    const base = baseLanguage(lng) || 'en';
+    const base = baseLanguage(lng) || DEFAULT_LANGUAGE;
     document.documentElement.setAttribute('dir', isRTL(base) ? 'rtl' : 'ltr');
     document.documentElement.setAttribute('lang', base);
 };

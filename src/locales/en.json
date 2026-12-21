@@ -4,7 +4,10 @@
         "error": "Something went wrong",
         "confirm": "Confirm",
         "cancel": "Cancel",
-        "currency": "EGP"
+        "currency": "EGP",
+        "close": "Close",
+        "email_placeholder": "example@mail.com",
+        "phone_placeholder": "01xxxxxxxxx"
     },
     "header": {
         "home": "Home",
@@ -28,7 +31,9 @@
         "visit_profile": "Visit Profile",
         "login_prompt": "Login to your account",
         "featured_products": "Featured Products",
-        "blog": "Blog"
+        "blog": "Blog",
+        "contact_bar": "Contact us",
+        "social_link": "Volta on {{network}}"
     },
     "layout": {
         "call_us": "Call Us",
@@ -48,7 +53,9 @@
         "privacy_policy": "Privacy Policy",
         "have_questions": "Have questions? Contact us",
         "location": "Beni Suef - Egypt",
-        "blog": "Blog"
+        "blog": "Blog",
+        "developed_by": "Developed and maintained by",
+        "rights_reserved": "All rights reserved - Volta"
     },
     "home": {
         "features": {
@@ -68,7 +75,8 @@
         "hero": {
             "label": "Offers and announcements",
             "slide": "Slide {{current}} of {{total}}",
-            "go_to": "Go to slide {{number}}"
+            "go_to": "Go to slide {{number}}",
+            "banner_alt": "Banner {{number}}"
         },
         "categories": {
             "eyebrow": "Shop by category",
@@ -82,7 +90,7 @@
             "title": "Protecting your appliances from power fluctuations",
             "text": "Volta Stabilizers & Power Solutions specialises in voltage stabilizers and complete electrical solutions in the Egyptian market, with devices in every capacity for homes, businesses and industry.",
             "point_volta": "Exclusive agent of STABILIZER VOLTA voltage stabilizers and transformers",
-            "point_voltafay": "Exclusive agent of VOLTAFAY electrical protection devices",
+            "point_voltafay": "Exclusive agent of VOLTAFY electrical protection devices",
             "point_support": "Technical advice to pick the right solution, plus specialised maintenance and support",
             "more": "More about us",
             "shop": "Shop products",
@@ -98,15 +106,13 @@
         },
         "partners": {
             "eyebrow": "Trusted by many",
-            "title": "Our partners & clients",
-            "subtitle": "We work with trusted brands, and clients across many sectors rely on us",
-            "partners_label": "Our partners",
-            "clients_label": "Some of our clients"
+            "title": "Success Partners",
+            "subtitle": "Brands and clients across many sectors who trust us"
         },
         "team": {
             "eyebrow": "The people behind Volta",
             "title": "Our team",
-            "subtitle": "Specialists who help you from choosing the right device through installation and maintenance",
+            "subtitle": "A team that brings together expertise, innovation and passion, working with one vision to deliver reliable electrical solutions that exceed our clients' expectations.",
             "linkedin": "{{name}}'s LinkedIn profile"
         },
         "contact": {
@@ -114,6 +120,23 @@
             "subtitle": "Talk to us and our technical team will help you pick the right capacity for your home or business.",
             "whatsapp": "Chat on WhatsApp",
             "call": "Call us"
+        },
+        "stats": {
+            "eyebrow": "Volta in numbers",
+            "title": "Numbers that speak for our customers' trust",
+            "subtitle": "Years of protecting your appliances have earned a trust we value every day.",
+            "clients": {
+                "label": "Customers trust us",
+                "description": "Homes, offices and shops that rely on Volta"
+            },
+            "satisfaction": {
+                "label": "Customer satisfaction",
+                "description": "With product quality and after-sales service"
+            },
+            "orders": {
+                "label": "Purchase orders",
+                "description": "Prepared and delivered to our customers"
+            }
         }
     },
     "cart": {
@@ -130,6 +153,7 @@
         "applying": "Applying...",
         "enter_code": "Enter code",
         "coupon_applied": "Coupon {{code}} applied",
+        "discount": "Discount",
         "product": "Product",
         "price": "Price",
         "quantity": "Quantity",
@@ -153,7 +177,15 @@
         "compare_added": "Added to comparison",
         "compare_removed": "Removed from comparison",
         "compare_full": "Comparison list is full (Max 2)",
-        "coupon_removed": "Coupon removed"
+        "coupon_removed": "Coupon removed",
+        "register_success": "Account created successfully",
+        "login_success": "Logged in successfully",
+        "recovery_sent": "Reset link sent successfully",
+        "password_reset_success": "Password reset successfully",
+        "failed_to_apply_coupon": "Couldn't apply the coupon",
+        "compare_failed": "Couldn't add to comparison",
+        "compare_remove_failed": "Couldn't remove from comparison",
+        "failed_to_update_wishlist": "Couldn't update your wishlist"
     },
     "product": {
         "add_to_cart": "Add to Cart",
@@ -173,7 +205,13 @@
         "watch_video": "Watch Video",
         "features_title": "Product Features",
         "show_more": "Show more",
-        "show_less": "Show less"
+        "show_less": "Show less",
+        "image_alt": "{{name}} - image {{index}}",
+        "video_title": "Product video",
+        "video_subtitle": "See it in action before you buy",
+        "play_video": "Play the video of {{name}}",
+        "video_iframe_title": "Video of {{name}}",
+        "breadcrumb": "Breadcrumb"
     },
     "checkout": {
         "shipping_info": "Shipping Information",
@@ -204,10 +242,16 @@
         "processing": "Processing...",
         "place_order": "Place Order",
         "shipping_fee": "Shipping Fee",
+        "free_shipping": "Free shipping",
         "cairo": "Cairo",
         "giza": "Giza",
         "fayoum": "Fayoum",
-        "beni_suef": "Beni Suef"
+        "beni_suef": "Beni Suef",
+        "email_required": "Email is required",
+        "email_invalid": "Invalid email address",
+        "order_success": "Order placed successfully",
+        "order_failed": "Couldn't place the order",
+        "insufficient_stock": "Not enough stock for {{product}}. Available: {{available}}"
     },
     "profile": {
         "title": "Profile",
@@ -230,7 +274,9 @@
         "new_password_required": "New password is required",
         "confirm_password_required": "Confirm password is required",
         "password_mismatch": "Passwords do not match",
-        "password_too_short": "Password must be at least 8 characters"
+        "password_too_short": "Password must be at least 8 characters",
+        "password_too_long": "Password is too long",
+        "image_preview_alt": "Profile picture preview"
     },
     "address": {
         "title": "Addresses",
@@ -304,7 +350,12 @@
         "at_least_8_chars": "At least 8 characters",
         "verifying_identity": "Verifying identity...",
         "logout_confirm_title": "Do you want to logout?",
-        "logout_confirm_desc": "You will need to login again to access your account."
+        "logout_confirm_desc": "You will need to login again to access your account.",
+        "name_too_long": "Name is too long",
+        "password_rules": "Password must include upper and lower case letters, a number and a symbol (@$!%*?&#)",
+        "terms_required": "You must agree to the terms and privacy policy",
+        "terms_and_privacy": "I agree to the terms and privacy policy",
+        "reset_password_failed": "Failed to reset password"
     },
     "products_page": {
         "all_products": "All Products",
@@ -316,7 +367,14 @@
         "view_grid": "Grid View",
         "view_list": "List View",
         "sort_price_asc": "Price: Low to High",
-        "sort_price_desc": "Price: High to Low"
+        "sort_price_desc": "Price: High to Low",
+        "sort_default": "Recommended",
+        "price_any": "Any price",
+        "price_from": "From",
+        "price_to": "To",
+        "price_reset": "Reset",
+        "price_min_aria": "Minimum price",
+        "price_max_aria": "Maximum price"
     },
     "search": {
         "results_for": "Search results for",
@@ -399,7 +457,7 @@
     "about_us": {
         "title": "About Us",
         "subtitle": "Volta Stabilizer & Electrical Solutions",
-        "description": "Volta Stabilizer & Electrical Solutions is a leading company providing integrated and innovative electrical solutions with extensive experience in the field. Volta is a limited liability company and an extension of Al-Handasia for Electrical Protection, which was established in 2011. Volta is the exclusive agent of the STABILIZER VOLTA brand, offering some of the best voltage stabilizers and transformers in Egypt. It is also the exclusive agent of the VOLTAFAY brand, which provides a wide range of electrical protection devices and related products that have proven their efficiency over years in the Egyptian market.",
+        "description": "Volta Stabilizer & Electrical Solutions is a leading company providing integrated and innovative electrical solutions with extensive experience in the field. Volta is a limited liability company and an extension of Al-Handasia for Electrical Protection, which was established in 2011. Volta is the exclusive agent of the STABILIZER VOLTA brand, offering some of the best voltage stabilizers and transformers in Egypt. It is also the exclusive agent of the VOLTAFY brand, which provides a wide range of electrical protection devices and related products that have proven their efficiency over years in the Egyptian market.",
         "vision_title": "Our Vision",
         "vision_text": "To be one of the leading companies in voltage stabilization systems and energy solutions in Egypt through continuous innovation and commitment to the highest quality standards.",
         "mission_title": "Our Mission",
@@ -427,7 +485,7 @@
         "our_clients_text": "We are proud to serve a wide range of clients including individuals, companies, factories, electrical supply stores, and electrical appliance showrooms. We always strive to build long-term relationships based on trust and credibility.",
         "contact_us_title": "Contact Us",
         "contact_us_text": "We are here to help you choose the most suitable electrical solution for your needs. Do not hesitate to contact us for technical consultation or a customized quotation.",
-        "hotline": "Hotline: 01222245464",
+        "hotline": "Hotline: {{phone}}",
         "address": "Address: Villa 869, Ground Floor – Third District (Consultants District) – New Beni Suef City – Beni Suef Governorate – Egypt"
     },
     "vision_page": {
@@ -439,12 +497,16 @@
         "mission": {
             "title": "Our Mission",
             "text": "To provide effective and safe electrical solutions that simplify our customers’ lives, while delivering outstanding customer service and continuous technical support."
-        }
+        },
+        "image_alt": "Our vision"
     },
     "blog": {
         "no_posts": "No posts available",
         "read_more": "Read More",
-        "back_to_blog": "Back to Blog"
+        "back_to_blog": "Back to Blog",
+        "post_not_found": "Post not found",
+        "published_on": "Published {{date}}",
+        "more_posts": "More articles"
     },
     "return_policy": {
         "title": "Return & Refund Policy",
@@ -581,7 +643,7 @@
         ],
         "contact_us_title": "Contact Us",
         "contact_us_text": "We are here to help you choose the most suitable electrical solution for your needs. Do not hesitate to contact us:",
-        "hotline": "Hotline: 01222245464",
+        "hotline": "Hotline: {{phone}}",
         "address": "Address: Villa 869, Ground Floor – Third District (Consultants District) – New Beni Suef City – Beni Suef Governorate – Egypt"
     },
     "a11y": {
@@ -599,15 +661,110 @@
         "add_to_compare": "Add to comparison",
         "remove_from_compare": "Remove from comparison",
         "remove_product": "Remove product",
-        "more_categories": "More categories"
+        "more_categories": "More categories",
+        "toggle_contact_menu": "Open or close contact options",
+        "go_to_member": "Go to team member {{number}}",
+        "carousel": "carousel",
+        "slide": "slide",
+        "logo_alt": "Volta logo"
     },
     "seo": {
         "home_title": "Volta | Voltage Stabilizers & Electrical Solutions in Egypt",
-        "home_description": "Volta Stabilizer & Electrical Solutions - voltage stabilizers, transformers and electrical protection devices in Egypt. Exclusive agent for STABILIZER VOLTA and VOLTAFAY.",
+        "home_description": "Volta Stabilizer & Electrical Solutions - voltage stabilizers, transformers and electrical protection devices in Egypt. Exclusive agent for STABILIZER VOLTA and VOLTAFY.",
         "products_description": "Browse Volta voltage stabilizers, transformers, inverters and electrical protection devices. Nationwide delivery across Egypt.",
-        "about_description": "Volta Stabilizer & Electrical Solutions is an extension of Al-Handasia for Electrical Protection, founded in 2011, and the exclusive agent for STABILIZER VOLTA and VOLTAFAY in Egypt.",
+        "about_description": "Volta Stabilizer & Electrical Solutions is an extension of Al-Handasia for Electrical Protection, founded in 2011, and the exclusive agent for STABILIZER VOLTA and VOLTAFY in Egypt.",
         "vision_description": "Our vision and mission: leading voltage stabilization systems and energy solutions in Egypt through continuous innovation and the highest quality standards.",
         "blog_description": "News, guides and articles from Volta on electrical protection and voltage stabilization.",
-        "default_description": "Volta Stabilizer & Electrical Solutions - voltage stabilizers and integrated electrical solutions in Egypt."
+        "default_description": "Volta Stabilizer & Electrical Solutions - voltage stabilizers and integrated electrical solutions in Egypt.",
+        "category_description": "Shop {{name}} from Volta: browse the products, their specifications and prices, with delivery across Egypt.",
+        "checkout_title": "Checkout",
+        "search_title": "Search results",
+        "home_heading": "Volta: voltage stabilizers and electrical protection devices in Egypt"
+    },
+    "distributor": {
+        "nav_link": "Become a distributor",
+        "page_title": "Become a Volta distributor",
+        "page_subtitle": "Join the Volta distributor network and offer your customers reliable electrical protection products. Send your details and our team will contact you.",
+        "seo_description": "Send your details to become an authorised distributor of Volta voltage stabilizers and protection devices in your area.",
+        "form_title": "Send your details",
+        "form_subtitle": "Fill in the form and our sales team will contact you.",
+        "why_title": "Why become a Volta distributor?",
+        "benefits": {
+            "pricing": {
+                "title": "Distributor pricing",
+                "text": "Wholesale prices that leave you a good margin."
+            },
+            "support": {
+                "title": "Technical support",
+                "text": "A team that helps you choose products and answer your customers’ questions."
+            },
+            "products": {
+                "title": "Trusted products with warranty",
+                "text": "Stabilizers and protection devices customers trust, with warranty and after-sales service."
+            }
+        },
+        "steps_title": "How to start",
+        "steps": {
+            "send": {
+                "title": "Send your details",
+                "text": "Fill in the form in under a minute."
+            },
+            "call": {
+                "title": "Our team calls you",
+                "text": "We call to learn what you need and explain the distribution terms."
+            },
+            "sell": {
+                "title": "Start selling",
+                "text": "Receive Volta products and start selling to your customers."
+            }
+        },
+        "home": {
+            "eyebrow": "Partner with Volta",
+            "title": "Become a Volta distributor in your area",
+            "text": "Own a shop or a trading business? Join Volta’s distributors and offer your customers electrical protection products.",
+            "cta": "Send your details",
+            "cta_hint": "Takes under a minute"
+        },
+        "form": {
+            "optional": "optional",
+            "required_hint": "Fields marked * are required.",
+            "name": "Name",
+            "name_placeholder": "Your full name",
+            "phone": "Phone number",
+            "phone_hint": "11-digit mobile number starting with 01",
+            "governorate": "Governorate",
+            "governorate_placeholder": "Choose a governorate",
+            "center": "Center (markaz)",
+            "center_placeholder": "e.g. Belbeis",
+            "area": "Village or district",
+            "area_placeholder": "e.g. El Zawamel village",
+            "has_commercial_register": "Do you have a commercial register?",
+            "has_shop": "Do you have a shop?",
+            "yes": "Yes",
+            "no": "No",
+            "notes": "Notes",
+            "notes_placeholder": "Anything you’d like to add, such as your business type or the products you’re interested in",
+            "submit": "Send request",
+            "submitting": "Sending…"
+        },
+        "errors": {
+            "summary_title": "Please fix the following:",
+            "name_required": "Please enter your name",
+            "phone_required": "Please enter your phone number",
+            "phone_invalid": "Enter a valid 11-digit mobile number starting with 01",
+            "governorate_required": "Please choose your governorate",
+            "center_required": "Please enter your center",
+            "area_required": "Please enter your village or district",
+            "choice_required": "Please choose yes or no",
+            "too_long": "This text is too long",
+            "too_many": "You sent several requests in a short time. Please try again a little later.",
+            "failed": "We couldn’t send your request. Check your connection and try again."
+        },
+        "success": {
+            "title": "We received your request!",
+            "text": "Thank you for your interest in becoming a Volta distributor. Our team will contact you soon on",
+            "whatsapp": "Chat on WhatsApp",
+            "home": "Back to home"
+        }
     }
 }

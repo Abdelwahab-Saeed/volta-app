@@ -1,10 +1,12 @@
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linkedin, ChevronLeft, ChevronRight, Users } from 'lucide-react';
 import SafeImage from '../common/SafeImage';
 import useApiList from '@/hooks/useApiList';
 import { getTeam } from '@/api/company.api';
 import { useLocalize } from '@/lib/localize';
+import { isRTL } from '@/i18n';
+import usePrefersReducedMotion from '@/hooks/usePrefersReducedMotion';
 
 function initials(name) {
   const words = name.trim().split(/\s+/);
@@ -112,10 +114,13 @@ function MemberCard({ member, colorIndex, active }) {
 
 /* ─── section ──────────────────────────────────────────────────── */
 export default function TeamSection() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { items } = useApiList(getTeam);
   const [current, setCurrent] = useState(0);
-  const timerRef = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const [touchX, setTouchX] = useState(null);
+  const reducedMotion = usePrefersReducedMotion();
+  const rtl = isRTL(i18n.language);
 
   const total = items.length;
 
@@ -126,17 +131,15 @@ export default function TeamSection() {
   const prev = () => go(current - 1);
   const next = useCallback(() => go(current + 1), [current, go]);
 
-  // Auto-advance every 4 s
+  // Auto-advance every 4 s; stops while the pointer or keyboard focus is on the carousel and for
+  // visitors who asked for less motion. `next` changes with every slide, so a manual step also
+  // restarts the countdown.
+  const running = total > 1 && !paused && !reducedMotion;
   useEffect(() => {
-    if (total < 2) return;
-    timerRef.current = setInterval(() => next(), 4000);
-    return () => clearInterval(timerRef.current);
-  }, [next, total]);
-
-  const resetTimer = () => {
-    clearInterval(timerRef.current);
-    timerRef.current = setInterval(() => next(), 4000);
-  };
+    if (!running) return undefined;
+    const timer = setInterval(next, 4000);
+    return () => clearInterval(timer);
+  }, [next, running]);
 
   if (total === 0) return null;
 
@@ -155,6 +158,19 @@ export default function TeamSection() {
   };
 
   const visible = getVisible();
+  const PrevIcon = rtl ? ChevronRight : ChevronLeft;
+  const NextIcon = rtl ? ChevronLeft : ChevronRight;
+  const arrowClass = 'flex-none z-10 h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-primary shadow-sm transition-all duration-200 hover:bg-primary hover:text-white hover:shadow-md active:scale-95';
+
+  // Swipe on touch screens: towards the start goes to the next member (mirrored in RTL).
+  const onTouchStart = (e) => setTouchX(e.touches[0].clientX);
+  const onTouchEnd = (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    setTouchX(null);
+    if (Math.abs(dx) < 40) return;
+    if ((dx < 0) !== rtl) next(); else prev();
+  };
 
   return (
     <>
@@ -181,28 +197,31 @@ export default function TeamSection() {
         </div>
 
         {/* ── Carousel ── */}
-        <div className="relative flex items-center justify-center gap-4 px-4 md:px-10">
+        <div
+          className="relative flex items-center justify-center gap-4 px-4 md:px-10"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)}
+          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false); }}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
 
-          {/* Left arrow */}
-          <button
-            type="button"
-            onClick={() => { prev(); resetTimer(); }}
-            className="flex-none z-10 flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-primary shadow-sm transition-all duration-200 hover:bg-primary hover:text-white hover:shadow-md active:scale-95"
-            aria-label="previous member"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
+          {/* Previous (start side) — on small screens the arrows sit under the card, next to the dots */}
+          {total > 1 && (
+            <button type="button" onClick={prev} className={`hidden md:flex ${arrowClass}`} aria-label={t('a11y.previous')}>
+              <PrevIcon className="h-5 w-5" />
+            </button>
+          )}
 
-          {/* Cards row */}
-          <div className="flex items-center justify-center gap-4 overflow-hidden" style={{ maxWidth: 820 }}>
+          {/* Cards row: only the active card below lg, faded neighbours beside it from lg up */}
+          <div className="flex w-full md:w-auto items-center justify-center gap-4 overflow-hidden py-2" style={{ maxWidth: 820 }}>
             {visible.map(({ member, pos }) => (
               <div
                 key={`${member.id}-${pos}`}
-                className="flex-none"
-                style={{
-                  width: pos === 'center' ? 280 : 220,
-                  transition: 'width 0.4s ease',
-                }}
+                className={pos === 'center'
+                  ? 'w-full max-w-75 md:w-70 md:flex-none'
+                  : 'hidden lg:block lg:w-55 lg:flex-none'}
               >
                 <MemberCard
                   member={member}
@@ -213,26 +232,27 @@ export default function TeamSection() {
             ))}
           </div>
 
-          {/* Right arrow */}
-          <button
-            type="button"
-            onClick={() => { next(); resetTimer(); }}
-            className="flex-none z-10 flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-primary shadow-sm transition-all duration-200 hover:bg-primary hover:text-white hover:shadow-md active:scale-95"
-            aria-label="next member"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
+          {/* Next (end side) */}
+          {total > 1 && (
+            <button type="button" onClick={next} className={`hidden md:flex ${arrowClass}`} aria-label={t('a11y.next')}>
+              <NextIcon className="h-5 w-5" />
+            </button>
+          )}
         </div>
 
-        {/* ── Dot indicators ── */}
+        {/* ── Dot indicators (with the arrows on small screens) ── */}
         {total > 1 && (
           <div className="mt-8 flex items-center justify-center gap-2">
+            <button type="button" onClick={prev} className={`flex md:hidden me-2 ${arrowClass}`} aria-label={t('a11y.previous')}>
+              <PrevIcon className="h-5 w-5" />
+            </button>
             {items.map((_, i) => (
               <button
                 key={i}
                 type="button"
-                onClick={() => { go(i); resetTimer(); }}
-                aria-label={`Go to member ${i + 1}`}
+                onClick={() => go(i)}
+                aria-label={t('a11y.go_to_member', { number: i + 1 })}
+                aria-current={i === current ? 'true' : undefined}
                 className="rounded-full transition-all duration-300"
                 style={{
                   width:  i === current ? 28 : 8,
@@ -241,6 +261,9 @@ export default function TeamSection() {
                 }}
               />
             ))}
+            <button type="button" onClick={next} className={`flex md:hidden ms-2 ${arrowClass}`} aria-label={t('a11y.next')}>
+              <NextIcon className="h-5 w-5" />
+            </button>
           </div>
         )}
       </section>

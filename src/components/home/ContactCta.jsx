@@ -1,10 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { PhoneCall } from 'lucide-react';
 import Reveal from './Reveal';
-
-// Same numbers as the floating contact buttons (Links.jsx) and the header.
-const WHATSAPP_URL = 'https://wa.me/+201025021518';
-const PHONE_URL = 'tel:+201222245464';
+import { useContact } from '@/hooks/useContact';
 
 function WhatsAppIcon({ className }) {
   return (
@@ -17,6 +14,7 @@ function WhatsAppIcon({ className }) {
 /** Closing call to action: talk to someone before buying. Replaces the old newsletter strip. */
 export default function ContactCta() {
   const { t } = useTranslation();
+  const contact = useContact();
 
   return (
     <section aria-labelledby="home-contact" className="pt-6 pb-14 md:pt-10 md:pb-20">
@@ -34,7 +32,7 @@ export default function ContactCta() {
 
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row shrink-0">
             <a
-              href={WHATSAPP_URL}
+              href={contact.whatsappHref}
               target="_blank"
               rel="noreferrer"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 font-bold text-primary shadow-lg transition-colors hover:bg-secondary-on-dark hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
@@ -43,7 +41,7 @@ export default function ContactCta() {
               {t('home.contact.whatsapp')}
             </a>
             <a
-              href={PHONE_URL}
+              href={contact.phoneHref}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-white/30 px-6 font-bold text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <PhoneCall aria-hidden="true" className="h-5 w-5" />

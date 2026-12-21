@@ -1,22 +1,24 @@
 import { PhoneCall, Facebook, MessageCircleMore, X } from 'lucide-react';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useContact } from '@/hooks/useContact';
 
 export default function Links() {
     const { t } = useTranslation();
+    const contact = useContact();
     const [isOpen, setIsOpen] = useState(false);
 
     const toggleMenu = () => setIsOpen(!isOpen);
 
     const links = [
         {
-            href: "tel:+201222245464",
+            href: contact.phoneHref,
             icon: <PhoneCall size={24} />,
             ariaLabel: t('layout.call_us'),
             color: "bg-secondary"
         },
         {
-            href: "https://wa.me/+201025021518",
+            href: contact.whatsappHref,
             target: "_blank",
             rel: "noreferrer",
             icon: (
@@ -82,7 +84,7 @@ export default function Links() {
                     onClick={toggleMenu}
                     className={`w-14 h-14 rounded-full flex items-center justify-center shadow-2xl transition-all duration-500 z-20 ${isOpen ? 'bg-red-500 rotate-90 scale-110' : 'bg-secondary hover:scale-110'
                         } text-white`}
-                    aria-label="Toggle contact menu"
+                    aria-label={t('a11y.toggle_contact_menu')}
                 >
                     {isOpen ? <X size={28} /> : <MessageCircleMore size={28} />}
                 </button>

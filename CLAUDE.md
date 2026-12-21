@@ -17,13 +17,38 @@ The API is the separate `volta-back` repo; its `docs/offers-and-money.md` explai
   cart. The selection lives in the URL so back/refresh keep it. The offer checkout sends `expected_total` (handle 409 by
   showing the new quote) and an `Idempotency-Key` kept in sessionStorage.
 - Cart prices use `product.final_price` (the API sends `discount_price: 0`, not null, when there is no discount).
-  Shipping mirrors the backend: product shipping × quantity, or 30 EGP when that is 0.
+  Shipping mirrors the backend: product shipping × quantity; 0 = free shipping (there is no fixed fee).
+- Product lists follow the admin's display order: send no `sort` for it ("الترتيب المقترح", the default) and
+  `sort=asc|desc` only when the customer picks a price sort. The price filter (`components/products/PriceFilter`)
+  takes its bounds from the API's `price_range`, never a fixed range; the API filters on the final price.
 - Guest cart items have `local-` ids; on login `fetchCart` merges them into the account cart (`POST /cart/merge`)
   instead of replacing them. Logout clears the cart (App.jsx auth subscription).
+- Meta Pixel (`src/lib/pixel.js`): each event is sent once from the browser; a Conversions API Gateway in Meta copies
+  it server side. Purchase passes `eventID` = order id because the backend also sends Purchase with that id. Don't
+  add backend copies of other events. Codeless rules in Events Manager (Event Setup Tool) also create events: one
+  once turned every "شراء الآن" click into a Purchase, so check there first when counts look doubled.
 - Colours: brand only — `primary` (navy), `secondary` (blue), `secondary-on-dark` (blue on navy). Green only for
   savings/free, red only for problems. Offers without an image use `OfferPlaceholder`.
 - Layout must work in RTL and LTR: use `start`/`end`/`ms`/`me` utilities and `rtl:`/`ltr:` variants, not left/right.
 - Every user-facing string goes through `t()` with keys in both `ar.json` and `en.json`.
+- **Contact details (hotline, WhatsApp, email) are admin settings**: read them with `useContact()` (or
+  `contactInfo(settings)` from `src/lib/contact.js` outside React), which gives display text and `tel:` /
+  `wa.me` / `mailto:` links. Never write a number or the email in code or in locale texts; texts take it as a
+  `{{phone}}` value.
+- **SEO** (`src/lib/seo.js` is the single source, shared by the app, `vite.config.js` and `scripts/seo/build.mjs`):
+  - Every page sets its tags with `useSeo` (title, description, canonical, JSON-LD) or `<PageSeo>` for fixed texts;
+    pages with no search value (cart, checkout, account, auth, search) pass `noindex`.
+  - Product, category and article URLs are `/{type}/{id}-{slug}` (`productPath`/`categoryPath`/`postPath`, slug from
+    the API). Always link through those helpers. Pages read the id with `idFromParam` and redirect to the
+    canonical URL with `state: { canonicalRedirect: true }`, which PixelTracker skips (no double PageView).
+  - `index.html` tags between `<!--seo:start-->`/`<!--seo:end-->` are generated; don't write tags there.
+    `npm run seo:build` (after `vite build`) writes `dist/sitemap.xml` and prerendered `dist/_seo/*.html` from the
+    live API; Apache serves those (docs/SERVER-RUNBOOK.md step 5). Anything a crawler needs must be in what that
+    script renders, not only in React.
+  - Admin texts (descriptions, articles) use a small format rendered by `RichText` (`src/lib/richText.js`):
+    `##` headings, `-` lists, `**bold**`, `[text](/product/12)`. Never `dangerouslySetInnerHTML` them.
+  - Arabic is the default language; the browser language is ignored on purpose (only a choice stored by the
+    language switcher switches to English). Keep `index.html`'s bootstrap script and `src/i18n.js` in sync.
 - Home page sections live in `src/components/home` and share `SectionHeading` and `Reveal`. Partners & clients,
   certificates and team come from the admin (`/api/partners`, `/api/certificates`, `/api/team`) and hide themselves
   when empty. Keep motion behind `prefers-reduced-motion` (see the `.reveal` / `.marquee-*` rules in `index.css`).

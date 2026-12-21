@@ -2,22 +2,15 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck, Zap, TrendingUp, Users } from 'lucide-react';
 import useSeo from '@/hooks/useSeo';
+import { useContact } from '@/hooks/useContact';
 
 const AboutUs = () => {
     const { t } = useTranslation();
+    const contact = useContact();
   useSeo({
     title: t('about_us.title'),
     description: t('seo.about_description'),
   });
-
-
-    const iconMap = [
-        <ShieldCheck className="text-secondary" size={40} />,
-        <Zap className="text-secondary" size={40} />,
-        <Users className="text-secondary" size={40} />,
-        <TrendingUp className="text-secondary" size={40} />,
-        <Zap className="text-secondary" size={40} />,
-    ];
 
     return (
         <div className="bg-gray-50 min-h-screen">
@@ -135,7 +128,7 @@ const AboutUs = () => {
                             <div className="space-y-4">
                                 <div className="flex items-center gap-4 text-primary font-bold text-xl">
                                     <Zap className="text-secondary" size={24} />
-                                    <span>{t('about_us.hotline')}</span>
+                                    <span>{t('about_us.hotline', { phone: contact.phone })}</span>
                                 </div>
                                 <div className="flex items-start gap-4 text-gray-700">
                                     <ShieldCheck className="text-secondary flex-shrink-0 mt-1" size={24} />

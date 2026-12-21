@@ -1,4 +1,5 @@
 import React from 'react';
+import { productPath } from '@/lib/seo';
 import {
   Heart,
   ShoppingCart,
@@ -52,7 +53,7 @@ export default function ProductCard({
     }
     try {
       await toggleWishlist(product);
-    } catch (error) {
+    } catch {
       // Handled in store
     }
   };
@@ -71,7 +72,7 @@ export default function ProductCard({
       } else {
         await addToComparison(product);
       }
-    } catch (error) {
+    } catch {
       // Errors are handled in the store (toast)
     }
   };
@@ -124,7 +125,7 @@ export default function ProductCard({
       </div>
 
       {/* Image */}
-      <Link to={`/product/${product.id}`}>
+      <Link to={productPath(product)}>
         <div className="bg-white p-4 flex items-center justify-center aspect-square">
           <SafeImage
             src={`${import.meta.env.VITE_IMAGES_URL}/${product.image}`}
@@ -136,7 +137,7 @@ export default function ProductCard({
 
       {/* Content */}
       <div className="p-4 border-t border-slate-100">
-        <Link to={`/product/${product.id}`}>
+        <Link to={productPath(product)}>
           <h3 className="text-slate-800 font-bold mb-1 hover:text-primary transition-colors text-lg truncate">
             {tr(product, 'name')}
           </h3>
@@ -145,9 +146,9 @@ export default function ProductCard({
 
         <div className="mt-3">
           <div className='my-6 flex items-center'>
-            <p className="text-lg font-semibold text-red-700">EGP {product.final_price?.toLocaleString()}</p>
+            <p className="text-lg font-semibold text-red-700">{product.final_price?.toLocaleString()} {t('common.currency')}</p>
             {hasDiscount ? (
-              <p className="text-md text-slate-400 line-through mr-2">EGP {product.price?.toLocaleString()}</p>
+              <p className="text-md text-slate-400 line-through mr-2">{product.price?.toLocaleString()} {t('common.currency')}</p>
             ) : null}
           </div>
           <div>

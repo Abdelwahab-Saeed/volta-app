@@ -8,12 +8,16 @@ import {
     Check,
     Loader2,
     Play,
-    Video
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from 'react-i18next';
 import { useLocalize } from '@/lib/localize';
 import SafeImage from '../common/SafeImage';
+import ProductVideo from './ProductVideo';
+import { parseVideoUrl } from '@/lib/videoEmbed';
+import usePrefersReducedMotion from '@/hooks/usePrefersReducedMotion';
+import RichText from '@/components/common/RichText';
+import { splitProductName } from '@/lib/seo';
 
 export default function ProductView({
     product,
@@ -28,11 +32,14 @@ export default function ProductView({
     isAdded,
     addingLoading
 }) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const tr = useLocalize();
+    const reducedMotion = usePrefersReducedMotion();
+    const video = React.useMemo(() => parseVideoUrl(product.preview_url, i18n.language), [product.preview_url, i18n.language]);
     const [selectedImage, setSelectedImage] = React.useState(product.image);
     // final_price is the selling price the API resolved (discount_price is 0, not null, when there is no discount).
     const hasDiscount = product.final_price < product.price;
+    const nameParts = splitProductName(tr(product, 'name'));
 
     React.useEffect(() => {
         setSelectedImage(product.image);
@@ -53,7 +60,7 @@ export default function ProductView({
                 <div className="bg-slate-50 border border-slate-100 rounded-3xl p-10 flex items-center justify-center aspect-square relative group overflow-hidden">
                     <SafeImage
                         src={`${import.meta.env.VITE_IMAGES_URL}/${selectedImage}`}
-                        alt={tr(product, 'name')}
+                        alt={nameParts.title}
                         className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110"
                     />
                     {hasDiscount && (
@@ -63,9 +70,16 @@ export default function ProductView({
                     )}
                     {product.preview_url && (
                         <a
-                            href={product.preview_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            {...(video
+                                // Embeddable: jump to the player below the thumbnails
+                                ? {
+                                    href: '#product-video',
+                                    onClick: (e) => {
+                                        e.preventDefault();
+                                        document.getElementById('product-video')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+                                    },
+                                }
+                                : { href: product.preview_url, target: '_blank', rel: 'noopener noreferrer' })}
                             className="absolute bottom-6 left-6 bg-white/90 backdrop-blur-sm text-secondary p-3 rounded-full shadow-lg hover:scale-110 transition-transform flex items-center gap-2 group/video"
                         >
                             <Play size={24} fill="currentColor" />
@@ -91,29 +105,42 @@ export default function ProductView({
                             >
                                 <SafeImage
                                     src={`${import.meta.env.VITE_IMAGES_URL}/${img.image}`}
-                                    alt={`${tr(product, 'name')} shadow-${idx}`}
+                                    alt={t('product.image_alt', { name: nameParts.title, index: idx + 1 })}
                                     className="w-full h-full object-contain"
                                 />
                             </button>
                         ))}
                     </div>
                 )}
+
+                {video && <ProductVideo key={video.embedUrl} video={video} title={tr(product, 'name')} />}
             </div>
 
             {/* Info Section */}
             <div className="flex flex-col gap-8">
                 <div>
-                    <h1 className="text-4xl font-extrabold text-slate-900 mb-4 leading-tight">
-                        {tr(product, 'name')}
+                    {/* Names are written "Product | selling point | warranty | English name": the product
+                        itself is the heading, the rest are shown as tags under it. */}
+                    <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4 leading-tight">
+                        {nameParts.title}
                     </h1>
+                    {nameParts.details.length > 0 && (
+                        <ul className="flex flex-wrap gap-2 mb-5">
+                            {nameParts.details.map((detail) => (
+                                <li key={detail} className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600">
+                                    {detail}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
 
                     <div className="flex items-center gap-4">
                         <span className="text-4xl font-black text-secondary">
-                            <span dir="ltr">{t('common.currency')} {product.final_price?.toLocaleString()}</span>
+                            <span>{product.final_price?.toLocaleString()} {t('common.currency')}</span>
                         </span>
                         {hasDiscount && (
                             <span className="text-2xl text-slate-300 line-through">
-                                <span dir="ltr">{t('common.currency')} {product.price?.toLocaleString()}</span>
+                                <span>{product.price?.toLocaleString()} {t('common.currency')}</span>
                             </span>
                         )}
                     </div>
@@ -121,22 +148,22 @@ export default function ProductView({
                     {product.shipping_cost > 0 && (
                         <div className="flex items-center gap-2 text-slate-500 font-medium mt-2">
                             <span className="bg-slate-100 px-2 py-1 rounded text-xs">
-                                {t('checkout.shipping_fee')}: EGP {product.shipping_cost}
+                                {t('checkout.shipping_fee')}: {product.shipping_cost} {t('common.currency')}
                             </span>
                         </div>
                     )}
                 </div>
 
                 <div className="space-y-4">
-                    <h3 className="font-bold text-slate-900 text-lg">{t('product.description')}</h3>
-                    <p className="text-slate-600 leading-relaxed text-lg whitespace-pre-line">
-                        {tr(product, 'description') || t('product.no_description')}
-                    </p>
+                    <h2 className="font-bold text-slate-900 text-lg">{t('product.description')}</h2>
+                    {tr(product, 'description')
+                        ? <RichText text={tr(product, 'description')} baseLevel={3} className="text-slate-600 leading-relaxed text-lg" />
+                        : <p className="text-slate-600 leading-relaxed text-lg">{t('product.no_description')}</p>}
                 </div>
 
                 {product.features && product.features.length > 0 && (
                     <div className="space-y-4">
-                        <h3 className="font-bold text-slate-900 text-lg">{t('product.features_title')}</h3>
+                        <h2 className="font-bold text-slate-900 text-lg">{t('product.features_title')}</h2>
                         <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
                             {product.features.map(feature => (
                                 <li key={feature.id} className="flex items-center gap-3 text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">

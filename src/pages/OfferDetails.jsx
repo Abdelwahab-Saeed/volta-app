@@ -9,6 +9,7 @@ import { getOfferDetails, getOfferQuote } from '@/api/offers.api';
 import SafeImage from '@/components/common/SafeImage';
 import { OFFER_BADGE, formatPrice, imageUrl, useCountdown } from '@/components/offers/offerUtils';
 import OfferPlaceholder from '@/components/offers/OfferPlaceholder';
+import useSeo from '@/hooks/useSeo';
 
 function Countdown({ expiresAt }) {
     const { t } = useTranslation();
@@ -113,6 +114,16 @@ export default function OfferDetails() {
             .finally(() => { if (!cancelled) setQuoteLoading(false); });
         return () => { cancelled = true; };
     }, [id, offer, sets, productId, requiresChoice, i18n.language]);
+
+    // Texts come display-ready from the API; the selection (?sets=, ?product_id=) is not part of the page's URL.
+    useSeo({
+        ready: !loading,
+        title: offer?.name || t('offers.not_found'),
+        description: offer?.display?.summary || offer?.description || t('offers.subtitle'),
+        image: offer?.image ? imageUrl(offer.image) : undefined,
+        canonical: `/offers/${id}`,
+        noindex: !offer,
+    });
 
     const handleBuyNow = () => {
         const params = new URLSearchParams({ sets: String(sets) });

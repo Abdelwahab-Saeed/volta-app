@@ -229,7 +229,9 @@ export default function OfferCheckout() {
                                 )}
                                 <div className="flex justify-between text-gray-600">
                                     <span className="text-start">{t('checkout.shipping_fee')}</span>
-                                    <span dir="ltr">{formatPrice(quote.shipping_cost)}</span>
+                                    {quote.shipping_cost > 0
+                                        ? <span dir="ltr">{formatPrice(quote.shipping_cost)}</span>
+                                        : <span className="text-green-600">{t('checkout.free_shipping')}</span>}
                                 </div>
                                 <div className="flex justify-between text-lg font-bold text-gray-800 pt-3 border-t">
                                     <span className="text-start">{t('offers.total')}</span>

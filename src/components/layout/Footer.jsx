@@ -1,43 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import WhiteLogo from '../../assets/Logo-04 2.png';
 import { Facebook, Mail, MapPin, Instagram, Twitter, Youtube } from 'lucide-react';
-import { getSettings } from '../../api/settings.api';
+import { useSettingsStore } from '@/stores/useSettingsStore';
+import { TikTokIcon } from '@/components/icons/BrandIcons';
 import { useTranslation } from 'react-i18next';
 import SafeImage from '../common/SafeImage';
 import { useLocalize } from '@/lib/localize';
-
-// lucide-react has no TikTok icon, so use the brand glyph as an inline SVG
-function TikTokIcon({ size = 24, className = '' }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
-    </svg>
-  );
-}
+import { useContact } from '@/hooks/useContact';
 
 export default function Footer() {
   const { t } = useTranslation();
   const tr = useLocalize();
-  const [settings, setSettings] = useState({});
-
-  useEffect(() => {
-    getSettings()
-      .then((res) => {
-        setSettings(res.data);
-      })
-      .catch((err) => {
-        console.error('Failed to fetch settings', err);
-      });
-  }, []);
+  const settings = useSettingsStore((state) => state.settings);
+  // Also loads the settings (social links and address below come from the same request).
+  const contact = useContact();
 
   return (
     <footer className="text-white">
@@ -47,7 +24,7 @@ export default function Footer() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 text-start">
             {/* Logo and Description */}
             <div className="flex flex-col items-center sm:items-start text-center sm:text-start">
-              <SafeImage src={WhiteLogo} alt="Volra White Logo" className="mb-4 w-48 md:w-56" />
+              <SafeImage src={WhiteLogo} alt={t('a11y.logo_alt')} className="mb-4 w-48 md:w-56" />
               <p className="max-w-xs text-sm md:text-base opacity-90 leading-relaxed">
                 {t('footer.description')}
               </p>
@@ -138,11 +115,16 @@ export default function Footer() {
                 </li>
                 <li>
                   <Link to="/blog" className="hover:underline hover:text-secondary-on-dark transition-colors text-sm md:text-base">
-                    {t('footer.blog') || 'Blog'}
+                    {t('footer.blog')}
                   </Link>
                 </li>
                 <li>
-                  <a href="https://wa.me/+201111126804" target="_blank" rel="noreferrer" className="hover:underline hover:text-secondary-on-dark transition-colors text-sm md:text-base">
+                  <Link to="/become-distributor" className="hover:underline hover:text-secondary-on-dark transition-colors text-sm md:text-base">
+                    {t('distributor.nav_link')}
+                  </Link>
+                </li>
+                <li>
+                  <a href={contact.whatsappHref} target="_blank" rel="noreferrer" className="hover:underline hover:text-secondary-on-dark transition-colors text-sm md:text-base">
                     {t('footer.contact_us')}
                   </a>
                 </li>
@@ -157,19 +139,19 @@ export default function Footer() {
                 <li>{t('footer.have_questions')}</li>
                 <li className="!mt-2">
                   <a
-                    href="tel:+201222245464"
+                    href={contact.phoneHref}
                     className="hover:text-secondary-on-dark transition-colors text-xl font-bold block"
                   >
-                    01222245464
+                    <span dir="ltr">{contact.phone}</span>
                   </a>
                 </li>
                 <li>
                   <a
-                    href="mailto:info@volta-eg.com"
+                    href={contact.emailHref}
                     className="hover:text-secondary-on-dark transition-colors flex items-center justify-center sm:justify-start gap-2"
                   >
                     <Mail size="20" />
-                    info@volta-eg.com
+                    <span dir="ltr">{contact.email}</span>
                   </a>
                 </li>
                 <li className="flex items-center justify-center sm:justify-start gap-2 text-center sm:text-start">
@@ -186,9 +168,9 @@ export default function Footer() {
       <div className="bg-primary border-t border-white/10 py-4">
         <div className="container mx-auto px-4 text-center">
           <p className="text-sm opacity-70">
-            Developed and Maintained by <a href='https://falak-innovation.com/' target='blank' className="hover:underline hover:text-secondary-on-dark transition-colors" >
+            {t('footer.developed_by')} <a href='https://falak-innovation.com/' target='blank' className="hover:underline hover:text-secondary-on-dark transition-colors" >
               Falak Innovation
-            </a> © All Rights Reserved - Volta
+            </a> © {t('footer.rights_reserved')}
           </p>
         </div>
       </div>

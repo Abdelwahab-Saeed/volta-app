@@ -19,109 +19,43 @@
     <link rel="preconnect" href="https://api.volta-eg.com" crossorigin />
 
     <!--
-      Defaults for crawlers and for the moment before React mounts. Pages
-      override these at runtime via the useSeo hook (src/hooks/useSeo.js),
-      which updates these exact tags in place rather than adding duplicates.
-      Copy is taken from the site's own about/footer content, in Arabic to
-      match the default document language.
+      SEO tags: title, description, canonical, Open Graph and the company's
+      structured data. Generated, do not write tags between the markers:
+        - at build time vite.config.js fills in the home page defaults from
+          src/lib/seo.js and the seo.* texts in src/locales/ar.json;
+        - scripts/seo/build.mjs replaces the block in a ready-made copy of
+          this file for every product, category, article and static page, so
+          crawlers and link previews get the right tags without running JS;
+        - in the browser the useSeo hook updates the same tags in place.
     -->
-    <title>فولتا | مثبتات الجهد الكهربائي وحلول الكهرباء في مصر</title>
-    <meta
-      name="description"
-      content="شركة فولتا للاستبليزر وحلول الكهرباء - متخصصون في مثبتات الجهد الكهربائي (الاستبليزر)، المحولات، وأجهزة الحماية الكهربائية في مصر. الوكيل الحصري لماركتي STABILIZER VOLTA و VOLTAFAY."
-    />
-    <link rel="canonical" href="https://www.volta-eg.com/" />
-
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Volta" />
-    <meta property="og:locale" content="ar_EG" />
-    <meta property="og:url" content="https://www.volta-eg.com/" />
-    <meta property="og:title" content="فولتا | مثبتات الجهد الكهربائي وحلول الكهرباء في مصر" />
-    <meta
-      property="og:description"
-      content="متخصصون في مثبتات الجهد الكهربائي (الاستبليزر)، المحولات، وأجهزة الحماية الكهربائية في مصر."
-    />
-    <meta property="og:image" content="https://www.volta-eg.com/Logo.png" />
-    <meta name="twitter:card" content="summary_large_image" />
+    <!--seo:start--><!--seo:end-->
 
     <!--
-      Organization + WebSite structured data. Static, so it is present even for
-      crawlers that do not execute JavaScript - which is the whole problem with
-      this app being client-rendered.
-    -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Organization",
-            "@id": "https://www.volta-eg.com/#organization",
-            "name": "Volta",
-            "alternateName": "شركة فولتا للاستبليزر وحلول الكهرباء",
-            "url": "https://www.volta-eg.com/",
-            "logo": "https://www.volta-eg.com/Logo.png",
-            "foundingDate": "2011",
-            "address": {
-              "@type": "PostalAddress",
-              "addressLocality": "Beni Suef",
-              "addressCountry": "EG"
-            },
-            "contactPoint": {
-              "@type": "ContactPoint",
-              "telephone": "+201222245464",
-              "contactType": "customer service",
-              "areaServed": "EG",
-              "availableLanguage": ["ar", "en"]
-            },
-            "sameAs": ["https://www.facebook.com/voltastabilizer"]
-          },
-          {
-            "@type": "WebSite",
-            "@id": "https://www.volta-eg.com/#website",
-            "url": "https://www.volta-eg.com/",
-            "name": "Volta",
-            "inLanguage": "ar",
-            "publisher": { "@id": "https://www.volta-eg.com/#organization" },
-            "potentialAction": {
-              "@type": "SearchAction",
-              "target": {
-                "@type": "EntryPoint",
-                "urlTemplate": "https://www.volta-eg.com/search?q={search_term_string}"
-              },
-              "query-input": "required name=search_term_string"
-            }
-          }
-        ]
-      }
-    </script>
+      Runs before the first paint:
 
-    <!--
-      Sets the text direction before the first paint.
+      1. Sets the text direction. The document is Arabic/RTL; a visitor who
+         picked English with the language switcher (stored by i18next) would
+         otherwise see the page laid out RTL and then flip to LTR - a full-page
+         layout shift. Mirrors src/i18n.js: Arabic unless English was picked
+         (the browser language is deliberately ignored). Keep the two in sync.
 
-      The document defaults to Arabic/RTL above, but i18next resolves the real
-      language from localStorage or the browser only after the JS bundle loads.
-      Without this, an English visitor sees the whole page rendered RTL and then
-      flip to LTR - a full-page layout shift, which is the most expensive thing
-      CLS can measure.
-
-      Deliberately mirrors the resolution order in src/i18n.js: same storage
-      key, same supported list, same "en" fallback. Keep the two in sync.
+      2. Marks the document as running JavaScript ("js" class), which hides
+         the static copy of the page that prerendered files carry for crawlers
+         (.seo-fallback in src/index.css, see scripts/seo) until React
+         replaces it.
     -->
     <script>
       (function () {
+        var el = document.documentElement;
+        el.className += ' js';
         try {
-          var supported = ['ar', 'en'];
-          var rtl = ['ar', 'he', 'fa', 'ur'];
-          var stored = localStorage.getItem('i18nextLng');
-          var base = String(stored || navigator.language || 'en')
-            .split('-')[0]
-            .toLowerCase();
-          if (supported.indexOf(base) === -1) base = 'en';
-          var el = document.documentElement;
-          el.setAttribute('lang', base);
-          el.setAttribute('dir', rtl.indexOf(base) !== -1 ? 'rtl' : 'ltr');
+          var stored = String(localStorage.getItem('i18nextLng') || '').split('-')[0].toLowerCase();
+          if (stored === 'en') {
+            el.setAttribute('lang', 'en');
+            el.setAttribute('dir', 'ltr');
+          }
         } catch (e) {
-          /* private mode or storage disabled - keep the markup defaults */
+          /* private mode or storage disabled - keep the Arabic defaults */
         }
       })();
     </script>
@@ -142,12 +76,16 @@
       URLs come from Vite's %VITE_*% substitution - same values the app uses,
       so the preload href matches what SafeImage requests and the browser does
       not download the image twice.
+
+      Home page only: the banner is not on any other page, and this file is
+      served for every URL.
     -->
     <script>
       (function () {
         var API = '%VITE_API_URL%';
         var IMAGES = '%VITE_IMAGES_URL%';
         if (!API || API.indexOf('%') === 0) return;
+        if (location.pathname !== '/') return;
 
         window.__voltaBanners = fetch(API + '/banners')
           .then(function (res) { return res.ok ? res.json() : null; })

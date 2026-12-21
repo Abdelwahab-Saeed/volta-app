@@ -5,14 +5,15 @@ import CategoryCarousel from '../components/home/CategoryCarousel';
 import FeaturesSection from '../components/home/FeaturesSection';
 import HomeOffersSection from '../components/home/HomeOffersSection';
 import AboutSection from '../components/home/AboutSection';
+import DistributorCta from '../components/home/DistributorCta';
 import CertificatesSection from '../components/home/CertificatesSection';
 import PartnersSection from '../components/home/PartnersSection';
 import TeamSection from '../components/home/TeamSection';
+import StatsSection from '../components/home/StatsSection';
 import ContactCta from '../components/home/ContactCta';
 import { useCategoryStore } from '@/stores/useCategoryStore';
 import { useBannerStore } from '@/stores/useBannerStore';
 import useSeo from '@/hooks/useSeo';
-import api from '@/api/axios';
 
 // Every section sits in this container; full-width tinted bands wrap it from outside. Bands carry no
 // padding of their own, so a section with no content (e.g. no partners yet) leaves no empty stripe.
@@ -43,15 +44,12 @@ export default function Home() {
     fetchCategories();
   }, [fetchBanners, fetchCategories]);
 
-  useEffect(() => {
-    // Send Home PageView to the backend for Meta integration
-    api.post('/track/pageview', { url: window.location.href }).catch(() => {});
-  }, []);
-
   const hasBanner = bannersLoading || banners?.length > 0;
 
   return (
     <div className="overflow-x-clip">
+      {/* The page's main heading for search engines and screen readers; the banner is the visual one. */}
+      <h1 className="sr-only">{t('seo.home_heading')}</h1>
       <div className={CONTAINER}>
         <HomeCarousel banners={banners} loading={bannersLoading} />
         <FeaturesSection overlap={hasBanner} />
@@ -66,6 +64,7 @@ export default function Home() {
       </div>
 
       <div className={CONTAINER}>
+        <DistributorCta />
         <CertificatesSection />
       </div>
 
@@ -77,6 +76,15 @@ export default function Home() {
 
       <div className={CONTAINER}>
         <TeamSection />
+      </div>
+
+      <div className="bg-light-background/60">
+        <div className={CONTAINER}>
+          <StatsSection />
+        </div>
+      </div>
+
+      <div className={CONTAINER}>
         <ContactCta />
       </div>
     </div>
