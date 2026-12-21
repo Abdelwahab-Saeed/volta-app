@@ -21,7 +21,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { useLocalize } from '@/lib/localize';
 import SafeImage from './common/SafeImage';
-import { trackEvent } from '@/lib/pixel';
+import { productEventData, trackEvent } from '@/lib/pixel';
 
 export default function ProductCard({
   product
@@ -82,12 +82,7 @@ export default function ProductCard({
 
     setAddingStr(true);
     await addToCart(product);
-    trackEvent('AddToCart', {
-      content_ids: [product.id],
-      content_type: 'product',
-      value: product.price,
-      currency: 'EGP'
-    });
+    trackEvent('AddToCart', productEventData(product));
     setAddingStr(false);
   };
 
