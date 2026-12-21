@@ -14,7 +14,7 @@ import { useTranslation } from "react-i18next";
 import { useLocalize } from "@/lib/localize";
 import ProductView from "@/components/product/ProductView";
 import SpecialProducts from "@/components/home/SpecialProducts";
-import { trackEvent } from '@/lib/pixel';
+import { productEventData, trackEvent } from '@/lib/pixel';
 import useSeo from '@/hooks/useSeo';
 import { getProducts } from '@/api/products.api';
 import {
@@ -121,12 +121,7 @@ export default function ProductDetails() {
     useEffect(() => {
         if (product) {
             setQuantity(1); // Default to 1, not stock
-            trackEvent('ViewContent', {
-                content_ids: [product.id],
-                content_type: 'product',
-                value: product.price,
-                currency: 'EGP'
-            });
+            trackEvent('ViewContent', productEventData(product));
         }
     }, [product]);
 
@@ -182,12 +177,7 @@ export default function ProductDetails() {
         setAddingStr(true);
         try {
             await addToCart(product, quantity);
-            trackEvent('AddToCart', {
-                content_ids: [product.id],
-                content_type: 'product',
-                value: product.price,
-                currency: 'EGP'
-            });
+            trackEvent('AddToCart', productEventData(product, quantity));
         } catch (error) {
             console.error(error);
         } finally {
