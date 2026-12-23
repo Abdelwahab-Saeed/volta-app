@@ -7,8 +7,11 @@ import {
 } from 'lucide-react';
 import { getOfferDetails, getOfferQuote } from '@/api/offers.api';
 import SafeImage from '@/components/common/SafeImage';
-import { OFFER_BADGE, formatPrice, imageUrl, useCountdown } from '@/components/offers/offerUtils';
+import { formatPrice, imageUrl, useCountdown } from '@/components/offers/offerUtils';
 import OfferPlaceholder from '@/components/offers/OfferPlaceholder';
+import OfferTrustBadges from '@/components/offers/OfferTrustBadges';
+import RichText from '@/components/common/RichText';
+import { richTextToPlain } from '@/lib/richText';
 import useSeo from '@/hooks/useSeo';
 
 function Countdown({ expiresAt }) {
@@ -119,7 +122,7 @@ export default function OfferDetails() {
     useSeo({
         ready: !loading,
         title: offer?.name || t('offers.not_found'),
-        description: offer?.display?.summary || offer?.description || t('offers.subtitle'),
+        description: offer?.display?.summary || richTextToPlain(offer?.description) || t('offers.subtitle'),
         image: offer?.image ? imageUrl(offer.image) : undefined,
         canonical: `/offers/${id}`,
         noindex: !offer,
@@ -177,11 +180,6 @@ export default function OfferDetails() {
                             ) : (
                                 <OfferPlaceholder />
                             )}
-                            <div className="absolute top-4 start-4">
-                                <span className={`px-4 py-1.5 rounded-full text-sm font-bold ${OFFER_BADGE}`}>
-                                    {offer.display.type_label}
-                                </span>
-                            </div>
                         </div>
 
                         {/* Product thumbnails */}
@@ -205,7 +203,10 @@ export default function OfferDetails() {
                     <div className="flex flex-col gap-6">
                         <div>
                             <h1 className="text-3xl font-black text-gray-900 mb-3">{offer.name}</h1>
-                            {offer.description && <p className="text-gray-600 leading-relaxed">{offer.description}</p>}
+                            {/* Written in the admin's text format (headings, lists, bold, links) and shown as written */}
+                            {offer.description && (
+                                <RichText text={offer.description} className="text-gray-600 leading-relaxed" />
+                            )}
                         </div>
 
                         {/* What the offer gives (text from the API) */}
@@ -363,6 +364,8 @@ export default function OfferDetails() {
                         </div>
 
                         <p className="text-xs text-gray-400 text-center">{t('offers.no_coupon_note')}</p>
+
+                        <OfferTrustBadges />
                     </div>
                 </div>
             </div>

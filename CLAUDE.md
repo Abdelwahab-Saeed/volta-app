@@ -14,6 +14,8 @@ The API is the separate `volta-back` repo; its `docs/offers-and-money.md` explai
 - **Never compute offer prices or write offer texts here.** Offers come display-ready from the API
   (`offer.display.summary`, `display.type_label`, prices, `offer.purchase`) and prices for a selection come from
   `GET /offers/{id}/quote`. Pages that show offer texts refetch when the language changes.
+- Offer cards and the offer page don't show `display.type_label` (the owner wants clean offer images); under the
+  buy button the offer page shows `OfferTrustBadges`.
 - **Offers are bought directly** on `/checkout/offer/:id?sets=&product_id=` (`OfferCheckout.jsx`), never through the
   cart. The selection lives in the URL so back/refresh keep it. The offer checkout sends `expected_total` (handle 409 by
   showing the new quote) and an `Idempotency-Key` kept in sessionStorage.
@@ -48,8 +50,9 @@ The API is the separate `volta-back` repo; its `docs/offers-and-money.md` explai
     Apache serves those (docs/SERVER-RUNBOOK.md step 5). Anything a crawler needs must be in what that script
     renders, not only in React. Never commit a `public/sitemap.xml` (it is gitignored): Vite would ship it on
     every build and it goes stale. `<lastmod>` is each record's `updated_at`; list pages take their newest item.
-  - Admin texts (descriptions, articles) use a small format rendered by `RichText` (`src/lib/richText.js`):
-    `##` headings, `-` lists, `**bold**`, `[text](/product/12)`. Never `dangerouslySetInnerHTML` them.
+  - Admin texts (product/offer descriptions, articles, the About page) use a small format rendered by `RichText`
+    (`src/lib/richText.js`): `##` headings, `-` lists, `**bold**`, `[text](/product/12)`. Never
+    `dangerouslySetInnerHTML` them. The About page's image and text come from `GET /api/about` (admin "صفحة من نحن").
   - Arabic is the default language; the browser language is ignored on purpose (only a choice stored by the
     language switcher switches to English). Keep `index.html`'s bootstrap script and `src/i18n.js` in sync.
 - Home page sections live in `src/components/home` and share `SectionHeading` and `Reveal`. Partners & clients,
