@@ -273,6 +273,7 @@ git pull
 npm run build
 ```
 
+`npm run build` runs `vite build` and then `node scripts/seo/build.mjs` (step 5c).
 `vite build` empties `dist/` and regenerates it — including `.htaccess`, which
 now comes from `public/.htaccess` in the repo. The hand-written copy from Step 1
 is replaced by an identical tracked one.
@@ -465,17 +466,20 @@ This is also the normal frontend deploy from now on:
 cd /var/www/volta-app
 git pull origin main
 npm ci                      # only needed when package-lock.json changed
-npx vite build && node scripts/seo/build.mjs
+npm run build               # = npx vite build && node scripts/seo/build.mjs
 ```
 
 Node must be 20.10+ (or 18.20+): `vite.config.js` imports JSON with `with { type: 'json' }`. The server
 runs `/usr/bin/node`.
 
 The script prints how many pages and sitemap URLs it wrote. If the API cannot be read it writes nothing
-and exits non-zero; the site still works, just without the prerendered copies.
+and exits non-zero, so `npm run build` fails: the app itself is already built and works, but there is no
+`sitemap.xml` and no prerendered copies until the script succeeds. Fix the API and run
+`node scripts/seo/build.mjs` (or wait for the cron, step 5d).
 
-**Always run the two together.** `vite build` empties `dist/`, `_seo/` included; until the script runs again
-pages fall back to the plain `index.html`.
+**Always run the two together** (`npm run build` does). `vite build` empties `dist/`, `_seo/` and
+`sitemap.xml` included. There is no committed fallback sitemap any more: the old `public/sitemap.xml` was a
+frozen list that every `vite build` put back, which is how new articles went missing until the next cron run.
 
 ### 5d. Keep it fresh
 

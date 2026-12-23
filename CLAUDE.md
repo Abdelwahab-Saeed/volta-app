@@ -6,7 +6,8 @@ The API is the separate `volta-back` repo; its `docs/offers-and-money.md` explai
 
 ## Commands
 - Setup: `npm ci && cp .env.example .env` (point `VITE_API_URL` at a running backend)
-- Dev: `npm run dev` · Build: `npx vite build` · Lint: `npx eslint <files>`
+- Dev: `npm run dev` · Build: `npx vite build` (app only; `npm run build` also writes the sitemap and prerendered
+  pages from the API in `.env`, so it fails when that API is down) · Lint: `npx eslint <files>`
 - `src/pages/Checkout.jsx` has two known lint errors from before (unused `trackEvent`, `error`).
 
 ## Rules that are easy to break
@@ -42,9 +43,11 @@ The API is the separate `volta-back` repo; its `docs/offers-and-money.md` explai
     the API). Always link through those helpers. Pages read the id with `idFromParam` and redirect to the
     canonical URL with `state: { canonicalRedirect: true }`, which PixelTracker skips (no double PageView).
   - `index.html` tags between `<!--seo:start-->`/`<!--seo:end-->` are generated; don't write tags there.
-    `npm run seo:build` (after `vite build`) writes `dist/sitemap.xml` and prerendered `dist/_seo/*.html` from the
-    live API; Apache serves those (docs/SERVER-RUNBOOK.md step 5). Anything a crawler needs must be in what that
-    script renders, not only in React.
+    `npm run build` runs `vite build` and then `scripts/seo/build.mjs` (also `npm run seo:build`, and hourly from
+    cron on the server), which writes `dist/sitemap.xml` and prerendered `dist/_seo/*.html` from the live API;
+    Apache serves those (docs/SERVER-RUNBOOK.md step 5). Anything a crawler needs must be in what that script
+    renders, not only in React. Never commit a `public/sitemap.xml` (it is gitignored): Vite would ship it on
+    every build and it goes stale. `<lastmod>` is each record's `updated_at`; list pages take their newest item.
   - Admin texts (descriptions, articles) use a small format rendered by `RichText` (`src/lib/richText.js`):
     `##` headings, `-` lists, `**bold**`, `[text](/product/12)`. Never `dangerouslySetInnerHTML` them.
   - Arabic is the default language; the browser language is ignored on purpose (only a choice stored by the

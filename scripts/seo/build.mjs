@@ -8,16 +8,19 @@
 //                       files in place of index.html (docs/SERVER-RUNBOOK.md, step 5). Visitors never see
 //                       the static content: the "js" class hides it and React replaces it.
 //
-// Usage (after `npx vite build`, which writes dist/index.html):
+// `npm run build` runs it right after `vite build` (which writes dist/index.html), so every build ships a
+// sitemap made from the live API: every product, category and article, each with its own `updated_at` as
+// <lastmod>. There is deliberately no committed sitemap in public/: Vite would copy it into dist/ on every
+// build, and a frozen list is exactly how new articles went missing.
 //
 //   node scripts/seo/build.mjs                 sitemap + pages into dist/
 //   node scripts/seo/build.mjs --out <dir>     another output directory (needs <dir>/index.html)
-//   node scripts/seo/build.mjs --sitemap-only --out public
-//                                              refresh the committed fallback sitemap
+//   node scripts/seo/build.mjs --sitemap-only --out <dir>
+//                                              only the sitemap (no index.html needed)
 //
-// Run it on the server after every deploy and from cron (the runbook has the line), so new products and
-// articles show up within the hour. The API URLs come from the environment or .env.production / .env,
-// same as the build.
+// The server also runs it hourly from cron (scripts/volta-seo.cron), so products and articles added in the
+// admin show up within the hour without a deploy. The API URLs come from the environment or
+// .env.production / .env, same as the build.
 //
 // If the API cannot be read nothing is changed and the script exits non-zero: an outage must never
 // publish an empty sitemap or delete the pages. Pages are written to a temporary directory and swapped in
@@ -201,7 +204,12 @@ function layout(main, { categories, settings }) {
 function buildPages(data) {
     const { products, categories, posts, settings, byCategory, categoryOf } = data;
     const productsById = new Map(products.map((product) => [String(product.id), product]));
-    const latest = (items) => items.map((item) => item.updated_at).filter(Boolean).sort().at(-1);
+    // The newest updated_at among items, compared as times (the API mixes "…Z" and "…+00:00" forms).
+    const latest = (items) => items
+        .map((item) => item.updated_at)
+        .filter((value) => toLastmod(value))
+        .sort((a, b) => new Date(a) - new Date(b))
+        .at(-1);
     const home = { name: t('header.home'), path: '/' };
     const pages = [];
 
@@ -348,16 +356,17 @@ ${others.length ? `<h2>${escapeHtml(t('blog.more_posts'))}</h2><ul>${others.map(
 // ---------------------------------------------------------------------------------------------------------
 // Output
 
-const toDate = (value) => {
+/** <lastmod> in W3C datetime form, to the second (UTC): "2026-12-23T16:09:45+00:00". Null when unknown. */
+const toLastmod = (value) => {
     const parsed = value ? new Date(value) : null;
-    return parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : null;
+    return parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString().replace(/\.\d{3}Z$/, '+00:00') : null;
 };
 
 function sitemapXml(pages) {
     const entries = pages.map((page) => [
         '  <url>',
         `    <loc>${escapeHtml(absoluteUrl(page.path))}</loc>`,
-        toDate(page.lastmod) ? `    <lastmod>${toDate(page.lastmod)}</lastmod>` : null,
+        toLastmod(page.lastmod) ? `    <lastmod>${toLastmod(page.lastmod)}</lastmod>` : null,
         page.changefreq ? `    <changefreq>${page.changefreq}</changefreq>` : null,
         page.priority ? `    <priority>${page.priority}</priority>` : null,
         '  </url>',
@@ -433,6 +442,6 @@ async function main() {
 
 main().catch((error) => {
     console.error('SEO build failed:', error.message);
-    console.error('  existing sitemap and pages left unchanged');
+    console.error('  nothing written: existing sitemap and pages left as they were (right after `vite build` there are none yet)');
     process.exit(1);
 });
