@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Clock, Package, ShoppingBag, ArrowLeft, Loader2 } from 'lucide-react';
 import { getOffers } from '@/api/offers.api';
 import SafeImage from '@/components/common/SafeImage';
-import { OFFER_BADGE, formatPrice, imageUrl, useCountdown, shortCountdownLabel } from '@/components/offers/offerUtils';
+import { formatPrice, imageUrl, useCountdown, shortCountdownLabel } from '@/components/offers/offerUtils';
 import OfferPlaceholder from '@/components/offers/OfferPlaceholder';
 
 function Countdown({ expiresAt }) {
@@ -40,12 +40,6 @@ function OfferCard({ offer }) {
                 ) : (
                     <OfferPlaceholder />
                 )}
-                {/* Type badge */}
-                <div className="absolute top-3 start-3">
-                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${OFFER_BADGE}`}>
-                        {display.type_label}
-                    </span>
-                </div>
                 {/* Products count */}
                 {offer.products?.length > 0 && (
                     <div className="absolute top-3 end-3 bg-white/90 backdrop-blur-sm rounded-full px-2 py-1 flex items-center gap-1" title={t('offers.products_count', { count: offer.products.length })}>

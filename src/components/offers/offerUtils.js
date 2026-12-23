@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import i18n from '@/i18n';
 
-// Offer texts (type label, summary, unavailable reason) and prices come from the API already localized,
-// and every offer uses the brand colours (navy primary, blue secondary), whatever its type.
-
-// Type badge over an image or the navy placeholder.
-export const OFFER_BADGE = 'bg-white/95 text-primary border border-white shadow-sm';
+// Offer texts (summary, unavailable reason) and prices come from the API already localized, and every offer
+// uses the brand colours (navy primary, blue secondary), whatever its type. The type label
+// (display.type_label) is not shown to customers: the store owner asked to keep offer images clean.
 
 // "1,250 EGP" / "249.5 ج.م" (amount first, currency in the current language)
 export const formatPrice = (value, currency = i18n.t('common.currency')) =>

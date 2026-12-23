@@ -5,7 +5,7 @@ import { Clock, ArrowLeft } from 'lucide-react';
 import SectionHeading from './SectionHeading';
 import { getAllOffers } from '@/api/offers.api';
 import SafeImage from '@/components/common/SafeImage';
-import { OFFER_BADGE, imageUrl, useCountdown, shortCountdownLabel } from '@/components/offers/offerUtils';
+import { imageUrl, useCountdown, shortCountdownLabel } from '@/components/offers/offerUtils';
 import OfferPlaceholder from '@/components/offers/OfferPlaceholder';
 
 function Countdown({ expiresAt }) {
@@ -79,10 +79,6 @@ export default function HomeOffersSection() {
 
                                 {/* Content */}
                                 <div className="relative z-10 flex flex-col h-full p-4 md:p-5">
-                                    <span className={`self-start px-2.5 py-1 rounded-full text-xs font-bold ${OFFER_BADGE} mb-auto`}>
-                                        {offer.display.type_label}
-                                    </span>
-
                                     <div className="mt-auto">
                                         <h3 className="text-white font-black text-lg leading-tight mb-1.5 line-clamp-2">
                                             {offer.name}

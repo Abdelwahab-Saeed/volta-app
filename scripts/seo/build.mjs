@@ -126,11 +126,13 @@ async function fetchAll(path, key) {
 }
 
 async function fetchData() {
-    const [products, categories, posts, settings] = await Promise.all([
+    const [products, categories, posts, settings, about] = await Promise.all([
         fetchAll('/products', 'items'),
         getJson('/categories').then((payload) => listOf(payload, 'items')),
         fetchAll('/posts', 'posts'),
         getJson('/settings').then((payload) => payload?.data ?? payload).catch(() => ({})),
+        // The About page as written in the admin ({ image, content }); the page still renders without it.
+        getJson('/about').then((payload) => payload?.data ?? {}).catch(() => ({})),
     ]);
 
     // Membership comes from the same query the category page runs, so the two always agree.
@@ -145,7 +147,7 @@ async function fetchData() {
         for (const productId of byCategory.get(String(category.id)) ?? []) categoryOf.set(productId, category);
     }
 
-    return { products, categories, posts, settings, byCategory, categoryOf };
+    return { products, categories, posts, settings, about, byCategory, categoryOf };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -199,7 +201,7 @@ function layout(main, { categories, settings }) {
 // Pages
 
 function buildPages(data) {
-    const { products, categories, posts, settings, byCategory, categoryOf } = data;
+    const { products, categories, posts, settings, about, byCategory, categoryOf } = data;
     const productsById = new Map(products.map((product) => [String(product.id), product]));
     const latest = (items) => items.map((item) => item.updated_at).filter(Boolean).sort().at(-1);
     const home = { name: t('header.home'), path: '/' };
@@ -244,7 +246,10 @@ function buildPages(data) {
 <ul>${posts.map((post) => `<li><h2>${link(postPath(post), pickTranslation(post, 'title', LNG))}</h2><p>${escapeHtml(toMetaDescription(pickTranslation(post, 'description', LNG), 220))}</p></li>`).join('')}</ul>`,
     }));
 
-    pages.push(staticPage('/about-us', 'about_us.title', 'seo.about_description', { priority: '0.6' }));
+    pages.push(staticPage('/about-us', 'about_us.title', 'seo.about_description', {
+        priority: '0.6',
+        ...(about?.content ? { main: `<h1>${escapeHtml(t('about_us.title'))}</h1>\n${richTextToHtml(about.content)}` } : {}),
+    }));
     pages.push(staticPage('/vision', 'vision_page.title', 'seo.vision_description', { priority: '0.5' }));
     pages.push(staticPage('/become-distributor', 'distributor.page_title', 'distributor.seo_description', { priority: '0.6' }));
     pages.push(staticPage('/return-policy', 'return_policy.title', 'seo.default_description', { priority: '0.3' }));
