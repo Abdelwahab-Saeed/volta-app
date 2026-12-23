@@ -13,6 +13,9 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+
+# Generated on every build from the live API (scripts/seo/build.mjs); a committed copy would go stale
+/public/sitemap.xml
 *.local
 
 # Editor directories and files
