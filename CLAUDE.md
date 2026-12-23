@@ -30,6 +30,8 @@ The API is the separate `volta-back` repo; its `docs/offers-and-money.md` explai
   it server side. Purchase passes `eventID` = order id because the backend also sends Purchase with that id. Don't
   add backend copies of other events. Codeless rules in Events Manager (Event Setup Tool) also create events: one
   once turned every "شراء الآن" click into a Purchase, so check there first when counts look doubled.
+  Product events use `productEventData()`: `content_ids` = the product id as a string and `value` = `final_price`,
+  matching `g:id` / `sale_price` in the backend's Meta catalog feed. Don't switch the id to a SKU or slug on one side only.
 - Colours: brand only — `primary` (navy), `secondary` (blue), `secondary-on-dark` (blue on navy). Green only for
   savings/free, red only for problems. Offers without an image use `OfferPlaceholder`.
 - Layout must work in RTL and LTR: use `start`/`end`/`ms`/`me` utilities and `rtl:`/`ltr:` variants, not left/right.
