@@ -1,5 +1,10 @@
+import { clarityEvent } from './clarity';
+
+// Every event here also goes to Microsoft Clarity, by name only. Clarity runs even when the pixel is off or blocked.
+
 /** Record a page view. */
 export const trackPageView = () => {
+    clarityEvent('PageView');
     if (typeof window !== 'undefined' && window.fbq) {
         window.fbq('track', 'PageView');
     }
@@ -7,6 +12,7 @@ export const trackPageView = () => {
 
 /** Record a standard Meta event, e.g. trackEvent('AddToCart', { value, currency }, { eventID: '123' }). */
 export const trackEvent = (event, data, options = {}) => {
+    clarityEvent(event);
     if (typeof window !== 'undefined' && window.fbq) {
         window.fbq('track', event, data, options);
     }
