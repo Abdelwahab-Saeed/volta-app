@@ -285,7 +285,7 @@ function buildPages(data) {
                 breadcrumbJsonLd([home, { name: t('header.products'), path: '/products' }, { name, path }]),
             ]),
             main: `${breadcrumbHtml([home, { name: t('products_page.all_products'), path: '/products' }, { name }])}
-<h1>${escapeHtml(name)}</h1>${description ? richTextToHtml(description) : ''}${productListHtml(items)}`,
+<h1>${escapeHtml(name)}</h1>${productListHtml(items)}${description ? richTextToHtml(description) : ''}`,
         });
     }
 

@@ -174,9 +174,6 @@ export default function Products() {
               <span aria-current="page">{t('products_page.all_products')}</span>
             )}
           </nav>
-          {categoryDescription && (
-            <RichText text={categoryDescription} className="mt-5 max-w-3xl text-slate-700 leading-relaxed" />
-          )}
         </div>
       </div>
       <div className="flex flex-col lg:flex-row justify-center px-4 md:px-10 lg:px-20 py-12 gap-8">
@@ -348,6 +345,12 @@ export default function Products() {
           )}
         </div>
       </div>
+      {/* A long buying guide: after the products, so customers reach those first */}
+      {categoryDescription && (
+        <section aria-label={categoryName} className="bg-light-background px-4 md:px-10 lg:px-40 py-10">
+          <RichText text={categoryDescription} className="max-w-3xl text-slate-700 leading-relaxed" />
+        </section>
+      )}
     </>
   );
 }
