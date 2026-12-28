@@ -4,9 +4,11 @@ import { useCartStore } from './useCartStore'; // To clear cart
 import { useAuthStore } from './useAuthStore';
 import { toast } from 'sonner';
 import { trackEvent } from '@/lib/pixel';
+import { goToPayment } from '@/lib/payment';
+import { cartCheckoutScope, clearIdempotencyKey, getIdempotencyKey } from '@/lib/idempotency';
 import i18n from '@/i18n';
 
-export const useCheckoutStore = create((set) => ({
+export const useCheckoutStore = create((set, get) => ({
     isLoading: false,
     error: null,
     success: false,
@@ -15,10 +17,21 @@ export const useCheckoutStore = create((set) => ({
     reset: () => set({ isLoading: false, error: null, success: false, orderData: null }),
 
     submitOrder: async (data, navigate) => {
+        if (get().isLoading) return; // double click: the first request is still running
         set({ isLoading: true, error: null, success: false });
+        const scope = cartCheckoutScope(data.items, data.coupon_code);
         try {
-            const response = await checkout(data);
+            const response = await checkout(data, getIdempotencyKey(scope));
+            clearIdempotencyKey(scope);
             set({ success: true, orderData: response.data.data?.order || response.data.data, isLoading: false });
+
+            // Online: pay first. The result page confirms the order and sends Purchase.
+            const payment = response.data.data?.payment;
+            if (payment) {
+                useCartStore.getState().clearCart();
+                goToPayment(payment, navigate);
+                return;
+            }
 
             toast.success(response.data.message || i18n.t('checkout.order_success'));
 

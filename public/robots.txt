@@ -7,6 +7,7 @@ Allow: /
 # wastes budget on routes that redirect to login anyway.
 Disallow: /cart
 Disallow: /checkout
+Disallow: /payment
 Disallow: /profile
 Disallow: /orders
 Disallow: /addresses

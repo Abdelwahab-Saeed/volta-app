@@ -5,11 +5,14 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { GOVERNORATES } from "@/lib/governorates";
+import { useSettingsStore } from "@/stores/useSettingsStore";
 
 // Delivery fields shared by the cart checkout and the offer checkout. Form setup and pre-fill: useDeliveryForm.js.
 
 export default function DeliveryFields({ register, errors, setValue }) {
     const { t, i18n } = useTranslation();
+    // Loaded by the header. Off until Paymob is switched on in the backend
+    const onlinePayment = useSettingsStore((state) => state.settings.online_payment === true);
 
     return (
         <>
@@ -191,6 +194,15 @@ export default function DeliveryFields({ register, errors, setValue }) {
                             </Label>
                             <RadioGroupItem value="cash" id="payment-cash" />
                         </div>
+                        {onlinePayment && (
+                            <div className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
+                                <Label htmlFor="payment-online" className="flex-1 cursor-pointer text-start flex-col items-start gap-1">
+                                    {t('checkout.pay_online')}
+                                    <span className="text-xs font-normal text-gray-500">{t('checkout.pay_online_hint')}</span>
+                                </Label>
+                                <RadioGroupItem value="online" id="payment-online" />
+                            </div>
+                        )}
                     </div>
                 </RadioGroup>
                 {errors.payment_method && (

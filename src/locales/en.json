@@ -214,6 +214,9 @@
         "breadcrumb": "Breadcrumb"
     },
     "checkout": {
+        "pay_online": "Pay online",
+        "pay_online_hint": "You'll complete the payment on Paymob's secure page",
+        "price_changed": "Prices have changed. Review the new total, then place the order to confirm.",
         "shipping_info": "Shipping Information",
         "full_name": "Full Name",
         "full_name_placeholder": "Enter your full name",
@@ -298,7 +301,42 @@
         "failed_save": "Failed to save address",
         "select_state": "Select Governorate"
     },
+    "payment": {
+        "title": "Payment result",
+        "order": "Order {{id}}",
+        "checking": "Checking your payment...",
+        "checking_text": "One moment please, keep this page open.",
+        "paid": "Payment successful",
+        "paid_text": "Thank you! Your order is confirmed and we'll start preparing it.",
+        "declined": "The payment didn't go through",
+        "declined_text": "You were not charged. Your order is kept for a short time, so you can try again with the same card or another method.",
+        "unpaid": "Your order is waiting for payment",
+        "unpaid_text": "Your order is kept for a short time. Complete the payment to confirm it.",
+        "delayed_text": "We haven't received the payment confirmation yet. If you were charged, wait a few minutes and refresh the page, or call us on {{phone}}.",
+        "expired": "The payment time ran out",
+        "expired_text": "The order was cancelled because it wasn't paid. You can add the products and order again.",
+        "refund_needed": "We will refund you",
+        "refund_needed_text": "We received your payment but can't complete the order, so we will refund it. Questions? Call us on {{phone}}.",
+        "refunded": "Refunded",
+        "refunded_text": "This order was refunded. It can take a few days to appear in your account, depending on your bank.",
+        "not_found": "We couldn't find this payment",
+        "not_found_text": "Check the link, or see your orders in your account.",
+        "try_again": "Try again",
+        "pay_now": "Pay now",
+        "my_orders": "My orders",
+        "keep_shopping": "Continue shopping"
+    },
     "orders": {
+        "online_payment": "Online payment",
+        "payment_status": "Payment status",
+        "payment_statuses": {
+            "awaiting": "Waiting for payment",
+            "paid": "Paid",
+            "expired": "Payment time ran out",
+            "cancelled": "Cancelled before payment",
+            "refund_needed": "Refund in progress",
+            "refunded": "Refunded"
+        },
         "title": "Orders",
         "no_orders": "No previous orders",
         "order_number": "Order #",
