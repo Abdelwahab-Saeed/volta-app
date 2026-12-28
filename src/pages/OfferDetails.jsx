@@ -209,11 +209,6 @@ export default function OfferDetails() {
                             )}
                         </div>
 
-                        {/* What the offer gives (text from the API) */}
-                        <div className="rounded-2xl p-5 bg-gradient-to-r from-primary to-secondary text-white">
-                            <p className="font-bold text-lg leading-relaxed">{offer.display.summary}</p>
-                        </div>
-
                         {/* Countdown */}
                         {offer.expires_at && (
                             <div className="relative overflow-hidden rounded-2xl bg-primary p-6 shadow-lg shadow-primary/20">
