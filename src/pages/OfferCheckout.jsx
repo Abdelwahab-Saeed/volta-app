@@ -12,32 +12,10 @@ import DeliveryFields from "@/components/checkout/DeliveryFields";
 import { useDeliveryForm } from "@/components/checkout/useDeliveryForm";
 import { formatPrice, imageUrl } from "@/components/offers/offerUtils";
 import { trackEvent } from "@/lib/pixel";
+import { goToPayment } from "@/lib/payment";
+import { clearIdempotencyKey, getIdempotencyKey } from "@/lib/idempotency";
 
 import logo from '../assets/volta-logo-02.png';
-
-const newKey = () =>
-    (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
-
-/**
- * One idempotency key per checkout attempt, kept in sessionStorage so a refresh after a timed-out submit
- * reuses it (the server then returns the order it already created instead of making a second one).
- */
-function useIdempotencyKey(scope) {
-    const storageKey = `offer-checkout:${scope}`;
-    const [key] = useState(() => {
-        try {
-            const existing = sessionStorage.getItem(storageKey);
-            if (existing) return existing;
-            const created = newKey();
-            sessionStorage.setItem(storageKey, created);
-            return created;
-        } catch {
-            return newKey();
-        }
-    });
-    const clear = () => { try { sessionStorage.removeItem(storageKey); } catch { /* storage unavailable */ } };
-    return [key, clear];
-}
 
 /**
  * Buying an offer: /checkout/offer/:id?sets=2&product_id=5. Everything the order needs is in the URL,
@@ -59,7 +37,7 @@ export default function OfferCheckout() {
     const [loadError, setLoadError] = useState(null);
     const [priceChanged, setPriceChanged] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [idempotencyKey, clearIdempotencyKey] = useIdempotencyKey(`${id}:${sets}:${productId ?? ''}`);
+    const checkoutScope = `offer-checkout:${id}:${sets}:${productId ?? ''}`;
 
     const { register, handleSubmit, formState: { errors }, setValue } = useDeliveryForm();
 
@@ -84,10 +62,17 @@ export default function OfferCheckout() {
                 sets,
                 product_id: productId,
                 expected_total: quote.total,
-            }, idempotencyKey);
+            }, getIdempotencyKey(checkoutScope));
 
             const order = response.data?.data;
-            clearIdempotencyKey();
+            clearIdempotencyKey(checkoutScope);
+
+            // Online: pay first. The result page confirms the order and sends Purchase.
+            if (order?.payment) {
+                goToPayment(order.payment, navigate);
+                return;
+            }
+
             trackEvent('Purchase', {
                 content_ids: quote.items.map(item => String(item.product_id)),
                 content_type: 'product',

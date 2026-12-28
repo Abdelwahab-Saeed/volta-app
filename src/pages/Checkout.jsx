@@ -17,6 +17,7 @@ import { useLocalize } from "@/lib/localize";
 
 import logo from '../assets/volta-logo-02.png';
 import { trackEvent } from '@/lib/pixel';
+import { cartCheckoutScope } from '@/lib/idempotency';
 
 export default function Checkout() {
     const navigate = useNavigate();
@@ -47,9 +48,12 @@ export default function Checkout() {
         }
     }, [fetchCart, cartItems.length]);
 
-    // Redirect to home if cart is empty after loading
+    // A new visit forgets the order placed before it
+    useEffect(() => { useCheckoutStore.getState().reset(); }, []);
+
+    // Redirect to home if cart is empty after loading (placing the order empties it too: that has its own next page)
     useEffect(() => {
-        if (!cartLoading && cartItems.length === 0) {
+        if (!cartLoading && cartItems.length === 0 && !useCheckoutStore.getState().success) {
             navigate('/');
         }
     }, [cartItems.length, cartLoading, navigate]);
@@ -78,11 +82,16 @@ export default function Checkout() {
     }, [coupon, setValue]);
 
     // Calculate totals
-    const subtotal = getCartSubtotal();
-    const total = getCartTotal();
-    const shippingFee = getShippingTotal();
+    // When prices changed since the products were added (a guest cart keeps the old ones), the server refuses
+    // the order and sends its own totals: show those for this same cart, so the customer can confirm them.
+    const cartScope = cartCheckoutScope(cartItems, coupon?.code);
+    const [serverTotals, setServerTotals] = useState(null);
+    const newTotals = serverTotals?.scope === cartScope ? serverTotals : null;
 
-    const finalTotal = total + shippingFee;
+    const subtotal = newTotals?.subtotal ?? getCartSubtotal();
+    const discount = newTotals?.discount_amount ?? discountAmount;
+    const shippingFee = newTotals?.shipping_cost ?? getShippingTotal();
+    const finalTotal = newTotals?.total_amount ?? getCartTotal() + shippingFee;
 
     // Form submission
     const onSubmit = async (data) => {
@@ -95,16 +104,22 @@ export default function Checkout() {
             // Ensure coupon_code and items are sent as per API requirements
             const payload = {
                 ...data,
-                coupon_code: coupon ? coupon.code : (data.coupon_code || null),
+                coupon_code: coupon?.code ?? null, // not the form's copy: it outlives a removed coupon
                 items: cartItems.map(item => ({
                     product_id: item.product_id,
                     quantity: item.quantity
-                }))
+                })),
+                expected_total: finalTotal.toFixed(2)
             };
 
             await submitOrder(payload, navigate);
         } catch (error) {
-            // Errors handled in store (toast displayed), but we can handle form errors here if needed
+            // Errors handled in store (toast displayed)
+            const totals = error.response?.status === 409 ? error.response.data?.errors : null;
+            if (totals?.total_amount !== undefined) {
+                setServerTotals({ ...totals, scope: cartScope });
+                fetchCart(); // signed-in customers also get the new product prices
+            }
             console.error("Submission failed", error);
         }
     };
@@ -243,15 +258,20 @@ export default function Checkout() {
                             </div>
 
                             {/* Price Summary */}
+                            {newTotals && (
+                                <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm font-medium">
+                                    {t('checkout.price_changed')}
+                                </div>
+                            )}
                             <div className="space-y-3 pt-4 border-t">
                                 <div className="flex justify-between text-gray-600">
                                     <span className="text-start">{t('cart.subtotal')}</span>
                                     <span>{subtotal.toFixed(2)} {t('common.currency')}</span>
                                 </div>
-                                {discountAmount > 0 && (
+                                {discount > 0 && (
                                     <div className="flex justify-between text-green-600">
                                         <span className="text-start">{t('cart.discount')}</span>
-                                        <span><span dir="ltr">-{discountAmount.toFixed(2)}</span> {t('common.currency')}</span>
+                                        <span><span dir="ltr">-{discount.toFixed(2)}</span> {t('common.currency')}</span>
                                     </div>
                                 )}
                                 <div className="flex justify-between text-gray-600">

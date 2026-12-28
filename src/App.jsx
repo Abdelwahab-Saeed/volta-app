@@ -28,6 +28,7 @@ const Comparison     = lazy(() => import('./pages/Comparison'));
 const Cart           = lazy(() => import('./pages/Cart'));
 const Checkout       = lazy(() => import('./pages/Checkout'));
 const OfferCheckout  = lazy(() => import('./pages/OfferCheckout'));
+const PaymentResult  = lazy(() => import('./pages/PaymentResult'));
 const ProfileLayout  = lazy(() => import('./components/profile/ProfileLayout'));
 const Profile        = lazy(() => import('./pages/Profile'));
 const Orders         = lazy(() => import('./pages/Orders'));
@@ -126,6 +127,7 @@ function App() {
         <Route path='/checkout' element={<><PageSeo titleKey="seo.checkout_title" noindex /><Checkout /></>} />
         {/* Offers are bought directly, never through the cart */}
         <Route path='/checkout/offer/:id' element={<><PageSeo titleKey="seo.checkout_title" noindex /><OfferCheckout /></>} />
+        <Route path='/payment/result' element={<><PageSeo titleKey="payment.title" noindex /><PaymentResult /></>} />
         <Route path='/wishlist' element={<><PageSeo titleKey="wishlist.title" noindex /><ProtectedRoute><Wishlist /></ProtectedRoute></>} />
 
         <Route element={<ProtectedRoute><ProfileLayout /></ProtectedRoute>}>

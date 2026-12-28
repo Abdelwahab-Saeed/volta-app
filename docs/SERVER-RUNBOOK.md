@@ -628,3 +628,26 @@ Still outstanding:
 - **Upload size cap** — the admin panel still accepts 1.5 MB PNGs.
 - **Dead files** — `components/example.jsx` and `components/component-example.jsx`
   are unreferenced.
+
+---
+
+## Online payment (Paymob)
+
+Backend `.env` (never the frontend): the `PAYMOB_*` keys from `.env.example`, plus correct `APP_URL`
+(`https://api.volta-eg.com`, where Paymob sends its callback) and `FRONTEND_URL` (`https://www.volta-eg.com`, where
+customers return). Test keys take no real money; live needs the live keys **and** the live integration IDs.
+
+1. Deploy the backend with `PAYMOB_ENABLED=false`, run `php artisan migrate --force`, then `php artisan config:cache`
+   if the config is cached.
+2. Unpaid orders are cancelled by Laravel's scheduler, which needs this cron (as the user that runs PHP):
+
+   ```
+   * * * * * cd /var/www/volta-back && php artisan schedule:run >> /dev/null 2>&1
+   ```
+
+   Check it with `php artisan schedule:list`. Without it, unpaid orders keep their stock.
+3. Deploy the frontend.
+4. Set `PAYMOB_ENABLED=true`, buy something cheap with a real card, see the order become "مدفوع" in the admin, then
+   refund it in Paymob's dashboard.
+
+**Turn it off:** `PAYMOB_ENABLED=false`. Checkout goes back to cash only; payments already started are still recorded.
