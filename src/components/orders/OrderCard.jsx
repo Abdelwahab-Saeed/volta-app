@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { baseLanguage } from '@/i18n';
 import { useLocalize } from '@/lib/localize';
+import { paymentResultPath } from '@/lib/payment';
 import React from 'react';
+import { Link } from 'react-router-dom';
 import SafeImage from '../common/SafeImage';
 import { Card, CardContent } from '../ui/card';
 import { Button } from '../ui/button';
@@ -72,8 +74,19 @@ export default function OrderCard({ order }) {
                 </p>
                 <p className="text-base">
                   <span className="font-medium text-gray-900">{t('orders.payment_method')}:</span>{' '}
-                  {order.payment_method === 'cash' ? t('orders.cash_on_delivery') : order.payment_method}
+                  {order.payment_method === 'cash' ? t('orders.cash_on_delivery') : t('orders.online_payment')}
                 </p>
+                {order.payment_status && order.payment_status !== 'cod' && (
+                  <p className="text-base">
+                    <span className="font-medium text-gray-900">{t('orders.payment_status')}:</span>{' '}
+                    {t(`orders.payment_statuses.${order.payment_status}`)}
+                  </p>
+                )}
+                {order.payment_status === 'awaiting' && order.payment_reference && (
+                  <Button asChild className="mt-2 bg-secondary text-white hover:bg-primary">
+                    <Link to={paymentResultPath(order.payment_reference)}>{t('payment.pay_now')}</Link>
+                  </Button>
+                )}
               </div>
             </div>
 

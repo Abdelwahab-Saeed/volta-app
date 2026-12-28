@@ -19,6 +19,10 @@ The API is the separate `volta-back` repo; its `docs/offers-and-money.md` explai
 - **Offers are bought directly** on `/checkout/offer/:id?sets=&product_id=` (`OfferCheckout.jsx`), never through the
   cart. The selection lives in the URL so back/refresh keep it. The offer checkout sends `expected_total` (handle 409 by
   showing the new quote) and an `Idempotency-Key` kept in sessionStorage.
+- **Online payment (Paymob)**: an order response with `payment` means "pay first": `goToPayment()` (`src/lib/payment.js`)
+  sends the customer to Paymob, who returns to `/payment/result`. Only our API says whether it is paid, never the
+  address Paymob adds to; Purchase is sent there, once. The option shows when `/api/settings` has `online_payment: true`.
+- Both checkouts send an `Idempotency-Key` (`src/lib/idempotency.js`) and `expected_total`; on a 409 they show the server's totals.
 - Cart prices use `product.final_price` (the API sends `discount_price: 0`, not null, when there is no discount).
   Shipping mirrors the backend: product shipping × quantity; 0 = free shipping (there is no fixed fee).
 - Product lists follow the admin's display order: send no `sort` for it ("الترتيب المقترح", the default) and
