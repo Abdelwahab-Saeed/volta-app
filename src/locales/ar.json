@@ -10,6 +10,8 @@
         "phone_placeholder": "01xxxxxxxxx"
     },
     "header": {
+        "menu_categories": "الفئات",
+        "all_products": "كل المنتجات",
         "home": "الرئيسية",
         "products": "المنتجات",
         "categories": "الأقسام",
@@ -172,7 +174,6 @@
         "failed_to_update": "فشل تحديث الكمية",
         "login_required_wishlist": "يرجى تسجيل الدخول أولاً لإضافة المنتج للمفضلة",
         "login_required_compare": "يرجى تسجيل الدخول أولاً للمقارنة",
-        "login_required_coupon": "يجب تسجيل الدخول لاستخدام الكوبونات",
         "wishlist_added": "تمت الإضافة لقائمة الأمنيات",
         "wishlist_removed": "تم الحذف من قائمة الأمنيات",
         "compare_added": "تمت إضافة المنتج للمقارنة",
