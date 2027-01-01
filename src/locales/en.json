@@ -10,6 +10,8 @@
         "phone_placeholder": "01xxxxxxxxx"
     },
     "header": {
+        "menu_categories": "Categories",
+        "all_products": "All products",
         "home": "Home",
         "products": "Products",
         "categories": "Categories",
@@ -171,7 +173,6 @@
         "failed_to_update": "Failed to update quantity",
         "login_required_wishlist": "Please login to add to wishlist",
         "login_required_compare": "Please login to compare products",
-        "login_required_coupon": "Login required to use coupons",
         "wishlist_added": "Added to wishlist",
         "wishlist_removed": "Removed from wishlist",
         "compare_added": "Added to comparison",

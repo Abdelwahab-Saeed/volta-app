@@ -57,7 +57,7 @@ export default function ProductView({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100">
             {/* Gallery Section */}
             <div className="space-y-6">
-                <div className="bg-slate-50 border border-slate-100 rounded-3xl p-10 flex items-center justify-center aspect-square relative group overflow-hidden">
+                <div className="bg-slate-50 border border-slate-100 rounded-3xl flex items-center justify-center aspect-square relative group overflow-hidden">
                     <SafeImage
                         src={`${import.meta.env.VITE_IMAGES_URL}/${selectedImage}`}
                         alt={nameParts.title}

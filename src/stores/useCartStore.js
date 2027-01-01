@@ -179,12 +179,6 @@ export const useCartStore = create(
             clearCart: () => set({ cartItems: [], coupon: null, discountAmount: 0 }),
 
             applyCoupon: async (code) => {
-                const { isAuthenticated } = useAuthStore.getState();
-                if (!isAuthenticated) {
-                    toast.error(i18n.t('messages.login_required_coupon'));
-                    throw new Error('Login required');
-                }
-
                 const subtotal = get().getCartSubtotal();
 
                 try {

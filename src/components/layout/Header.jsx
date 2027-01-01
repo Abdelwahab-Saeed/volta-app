@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import SafeImage from "@/components/common/SafeImage";
 import ContactBar from "./ContactBar";
+import MenuCategories from "./MenuCategories";
 import { useContact } from "@/hooks/useContact";
 
 export default function Header() {
@@ -68,7 +69,8 @@ export default function Header() {
 
   return (
     // Sticky on phones so the menu and search stay one tap away while scrolling.
-    <header className="sticky top-0 z-40 w-full font-sans border-b bg-white shadow-sm md:static md:shadow-none">
+    // The open menu sits above the floating contact button (z-50).
+    <header className={`sticky top-0 ${isMenuOpen ? 'z-[60]' : 'z-40'} w-full font-sans border-b bg-white shadow-sm md:static md:shadow-none`}>
       {/* --- Top Bar (Hidden on Mobile) --- */}
       <div className="hidden md:flex justify-between items-center bg-[#1e2749] text-white px-4 lg:px-10 py-4 text-xs">
         <div className="flex items-center gap-4">
@@ -250,7 +252,9 @@ export default function Header() {
               )}
             </div>
 
-            <ul className="space-y-4">
+            <MenuCategories onNavigate={() => setIsMenuOpen(false)} />
+
+            <ul className="space-y-4 mb-6">
               <li className="text-[#1e2749] font-bold hover:text-secondary cursor-pointer">
                 <Link
                   to="/offers"
